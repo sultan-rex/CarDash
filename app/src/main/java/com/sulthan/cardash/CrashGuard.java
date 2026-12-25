@@ -66,6 +66,7 @@ public class CrashGuard extends ContentProvider {
             else System.exit(10);
         });
         QuietMode.install(app);
+        DoubleTapWake.apply(app);
         return true;
     }
 

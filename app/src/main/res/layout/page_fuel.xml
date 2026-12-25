@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingBottom="@dimen/gap"
+    android:paddingEnd="@dimen/edge_safe"
+    android:paddingStart="@dimen/edge_safe"
+    android:paddingTop="20dp">
+
+    <!-- Average consumption, then the figures -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="47"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/card_bg">
+
+            <com.sulthan.cardash.HorizonView
+                android:id="@+id/fuel_arc"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="16dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/fuel_avg"
+                    style="@style/BigValue"
+                    android:textSize="68sp" />
+
+                <TextView
+                    android:id="@+id/fuel_avg_unit"
+                    style="@style/StatLabel"
+                    android:layout_marginTop="4dp"
+                    android:text="L/100 km average" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="@dimen/gap"
+            android:background="@drawable/card_bg"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_last" style="@style/FuelValue" android:textSize="19sp" />
+                <TextView style="@style/StatLabel" android:text="Last fill-up" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_best" style="@style/FuelValue" android:textSize="19sp" />
+                <TextView style="@style/StatLabel" android:text="Best" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_range" style="@style/FuelValue" android:textSize="19sp" />
+                <TextView style="@style/StatLabel" android:text="Per fill" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="@dimen/gap"
+            android:background="@drawable/card_bg"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_cost_km" style="@style/FuelValue" android:textSize="17sp" />
+                <TextView style="@style/StatLabel" android:text="Cost" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_month" style="@style/FuelValue" android:textSize="17sp" />
+                <TextView style="@style/StatLabel" android:text="This month" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/fuel_total" style="@style/FuelValue" android:textSize="17sp" />
+                <TextView style="@style/StatLabel" android:text="Total spent" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- The fill-ups -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/gap"
+        android:layout_weight="53"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Fill-ups"
+                    android:textColor="@color/text"
+                    android:textSize="24sp" />
+
+                <TextView style="@style/StatLabel" android:text="Tap one to copy or delete" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_fuel_add"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:background="@drawable/tile_accent"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingEnd="24dp"
+                android:paddingStart="24dp"
+                android:text="Add fill-up"
+                android:textColor="@color/on_accent"
+                android:textSize="17sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/fuel_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="10dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+
+            <TextView
+                android:id="@+id/fuel_empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="No fill-ups yet.\nTap Add fill-up after you refuel."
+                android:textColor="@color/text_dim"
+                android:textSize="17sp" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -14,7 +14,7 @@
     <ImageView
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:background="@drawable/circle_bg"
+        android:background="@drawable/art_bg"
         android:padding="11dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_fuel"
@@ -31,7 +31,7 @@
             android:id="@+id/row_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/text"
             android:textSize="17sp" />
 
@@ -46,9 +46,8 @@
                 android:id="@+id/row_odo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-light"
                 android:textColor="@color/text_dim"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/row_full"
@@ -56,14 +55,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/chip_bg"
-                android:letterSpacing="0.1"
                 android:paddingBottom="1dp"
                 android:paddingEnd="7dp"
                 android:paddingStart="7dp"
                 android:paddingTop="1dp"
-                android:textAllCaps="true"
                 android:textColor="@color/text_dim"
-                android:textSize="10sp" />
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -77,7 +74,7 @@
             android:id="@+id/row_fuel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/text"
             android:textSize="17sp" />
 
@@ -85,16 +82,15 @@
             android:id="@+id/row_cost"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
             android:textColor="@color/text_dim"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/row_eff"
-        android:layout_width="wrap_content"
+        android:layout_width="112dp"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-light"
+        android:fontFamily="sans-serif-medium"
         android:gravity="end"
         android:textColor="@color/accent"
         android:textSize="16sp" />

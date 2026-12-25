@@ -14,12 +14,16 @@ import android.widget.HorizontalScrollView;
  * from inflation, so findViewById works straight away.
  */
 public class PagerView extends HorizontalScrollView {
-    public interface OnPageChange { void onPage(int page); }
+    public interface OnPageChange {
+        void onPage(int page);
+        /** A drag has begun, so the pages next to this one are about to show. */
+        void onDragStart();
+    }
 
     private int page;
     private int flingDir;
     private OnPageChange listener;
-    private boolean touching;
+    private boolean touching, dragging;
 
     private final GestureDetector detector = new GestureDetector(getContext(),
             new GestureDetector.SimpleOnGestureListener() {
@@ -42,6 +46,39 @@ public class PagerView extends HorizontalScrollView {
 
     /** True while a finger is down; background updates should wait. */
     public boolean isScrolling() { return touching; }
+
+    /** Goes straight to a page with no animation (restoring after a theme change). */
+    public void setPage(int p) {
+        page = p;
+        scrollTo(p * getWidth(), 0);
+    }
+
+    /**
+     * Seen here rather than in onTouchEvent because a touch that starts on a button goes to the button first,
+     * and the pager only hears of it once it becomes a drag.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        int a = ev.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            touching = true;
+            dragging = false;
+            flingDir = 0;
+        }
+        detector.onTouchEvent(ev);
+        boolean handled = super.dispatchTouchEvent(ev);
+        if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) touching = false;
+        return handled;
+    }
+
+    @Override
+    protected void onScrollChanged(int l, int t, int oldl, int oldt) {
+        super.onScrollChanged(l, t, oldl, oldt);
+        if (touching && !dragging) {
+            dragging = true;
+            if (listener != null) listener.onDragStart();
+        }
+    }
 
     private int pageCount() {
         return getChildCount() == 0 ? 0 : ((ViewGroup) getChildAt(0)).getChildCount();
@@ -72,15 +109,12 @@ public class PagerView extends HorizontalScrollView {
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
-        detector.onTouchEvent(ev);
         boolean handled = super.onTouchEvent(ev);
         int a = ev.getActionMasked();
-        if (a == MotionEvent.ACTION_DOWN) touching = true;
         if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
             int w = Math.max(1, getWidth());
             int target = flingDir != 0 ? page + flingDir : Math.round(getScrollX() / (float) w);
             flingDir = 0;
-            touching = false;
             goTo(target);
         }
         return handled;

@@ -49,6 +49,7 @@ final class ScreenOff {
         }
         if (adminActive(act)) {
             DevicePolicyManager dpm = (DevicePolicyManager) act.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            DoubleTapWake.apply(act);
             dpm.lockNow();
             return;
         }

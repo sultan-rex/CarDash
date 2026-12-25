@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Covers the pages while Controls is chosen in the dock. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:clickable="true"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingBottom="@dimen/gap"
+    android:paddingEnd="@dimen/edge_safe"
+    android:paddingStart="@dimen/edge_safe"
+    android:paddingTop="20dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="30"
+            android:background="@drawable/card_bg"
+            android:orientation="horizontal"
+            android:paddingBottom="16dp"
+            android:paddingTop="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <com.sulthan.cardash.VerticalSliderView
+                    android:id="@+id/sl_brightness"
+                    android:layout_width="96dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="Brightness" />
+
+                <ImageButton
+                    android:id="@+id/btn_dim"
+                    style="@style/IconButton"
+                    android:background="@drawable/button_soft"
+                    android:contentDescription="Lowest brightness"
+                    android:src="@drawable/ic_brightness"
+                    android:tint="@color/text_dim" />
+
+                <TextView style="@style/StatLabel" android:layout_marginTop="8dp" android:text="Brightness" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <com.sulthan.cardash.VerticalSliderView
+                    android:id="@+id/sl_volume"
+                    android:layout_width="96dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="Volume" />
+
+                <ImageButton
+                    android:id="@+id/btn_mute"
+                    style="@style/IconButton"
+                    android:background="@drawable/button_soft"
+                    android:contentDescription="Mute"
+                    android:src="@drawable/ic_volume"
+                    android:tint="@color/text_dim" />
+
+                <TextView style="@style/StatLabel" android:layout_marginTop="8dp" android:text="Volume" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/gap"
+            android:layout_weight="70"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_wifi"
+                    style="@style/CardButton"
+                    app:tileIcon="@drawable/ic_wifi"
+                    app:title="Wi-Fi" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_bt"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_bluetooth"
+                    app:title="Bluetooth" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_location"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_location"
+                    app:title="Location" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_autostart"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_car"
+                    app:title="Auto-start" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/gap"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_theme"
+                    style="@style/CardButton"
+                    app:tileIcon="@drawable/ic_moon"
+                    app:title="Theme" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_screen_off"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_power"
+                    app:title="Screen off" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_obd"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_speed"
+                    app:title="Car adapter" />
+
+                <com.sulthan.cardash.ControlTile
+                    android:id="@+id/btn_settings"
+                    style="@style/CardButton"
+                    android:layout_marginStart="@dimen/gap"
+                    app:tileIcon="@drawable/ic_tune"
+                    app:title="Settings" />
+            </LinearLayout>
+        </LinearLayout>
+</LinearLayout>

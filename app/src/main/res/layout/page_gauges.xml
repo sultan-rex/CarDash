@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:paddingBottom="@dimen/gap"
+    android:paddingEnd="@dimen/edge_safe"
+    android:paddingStart="@dimen/edge_safe"
+    android:paddingTop="20dp"
+    android:baselineAligned="false">
+
+    <!-- Speed, with today's figures under it -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="47"
+        android:orientation="vertical">
+
+        <com.sulthan.cardash.SpeedoView
+            android:id="@+id/g_speedo"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/card_bg" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="@dimen/gap"
+            android:background="@drawable/card_bg"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/s_top_day" style="@style/FuelValue" />
+                <TextView style="@style/StatLabel" android:text="Top today" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/s_top_month" style="@style/FuelValue" />
+                <TextView style="@style/StatLabel" android:text="Top this month" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatBox">
+                <TextView android:id="@+id/s_km_day" style="@style/FuelValue" />
+                <TextView style="@style/StatLabel" android:text="Driven today" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/gap"
+        android:layout_weight="53"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+                <com.sulthan.cardash.GaugeView
+                    android:id="@+id/g_rpm"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/card_bg"
+                    app:decimals="0"
+                    app:maxValue="8000"
+                    app:minValue="0"
+                    app:title="Engine"
+                    app:unit="rpm"
+                    app:warnValue="6000" />
+
+                <com.sulthan.cardash.GaugeView
+                    android:id="@+id/g_coolant"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/card_bg"
+                    app:decimals="0"
+                    app:maxValue="130"
+                    app:minValue="40"
+                    app:title="Coolant"
+                    app:unit="°C"
+                    app:warnValue="105" />
+
+                <com.sulthan.cardash.GaugeView
+                    android:id="@+id/g_volt"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/card_bg"
+                    app:decimals="1"
+                    app:maxValue="16"
+                    app:minValue="10"
+                    app:title="Battery"
+                    app:unit="V"
+                    app:warnValue="15" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/gap"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+                <com.sulthan.cardash.GaugeView
+                    android:id="@+id/g_throttle"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/card_bg"
+                    app:decimals="0"
+                    app:maxValue="100"
+                    app:minValue="0"
+                    app:title="Throttle"
+                    app:unit="%" />
+
+                <com.sulthan.cardash.GaugeView
+                    android:id="@+id/g_load"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="@dimen/gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/card_bg"
+                    app:decimals="0"
+                    app:maxValue="100"
+                    app:minValue="0"
+                    app:title="Load"
+                    app:unit="%" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/gap"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/btn_dtc"
+                    style="@style/CardButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_warning"
+                        android:tint="@color/warn" />
+
+                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="Fault codes" android:textColor="@color/text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_service"
+                    style="@style/CardButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="@dimen/gap">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_wrench"
+                        android:tint="@color/text" />
+
+                    <TextView
+                        android:id="@+id/s_service"
+                        style="@style/StatLabel"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:paddingEnd="8dp"
+                        android:paddingStart="8dp"
+                        android:text="Service"
+                        android:textColor="@color/text" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

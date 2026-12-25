@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_home"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/gap"
+    android:paddingEnd="@dimen/edge_safe"
+    android:paddingStart="@dimen/edge_safe"
+    android:paddingTop="8dp">
+
+    <!-- Time and date, then whether a phone and the car are connected -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="@color/text"
+            android:textSize="36sp" />
+
+        <TextClock
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:format12Hour="EEE d MMM"
+            android:format24Hour="EEE d MMM"
+            android:textColor="@color/text_dim"
+            android:textSize="19sp" />
+
+        <ImageView
+            android:id="@+id/phone_dot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:src="@drawable/dot" />
+
+        <TextView
+            android:id="@+id/phone_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="No phone"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+
+        <ImageView
+            android:id="@+id/obd_dot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="24dp"
+            android:src="@drawable/dot" />
+
+        <TextView
+            android:id="@+id/obd_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="260dp"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <!-- Speed -->
+        <FrameLayout
+            android:id="@+id/speed_card"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="47"
+            android:background="@drawable/tile_bg"
+            android:clickable="true"
+            android:focusable="true">
+
+            <com.sulthan.cardash.HorizonView
+                android:id="@+id/horizon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginBottom="44dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/stat_speed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="--"
+                    android:textColor="@color/text"
+                    android:textSize="112sp" />
+
+                <TextView
+                    android:id="@+id/stat_speed_label"
+                    style="@style/StatLabel"
+                    android:text="km/h"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/home_mileage"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:background="@drawable/round_ripple"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingEnd="20dp"
+                android:paddingStart="20dp"
+                android:text="-- km/L average"
+                android:textColor="@color/accent"
+                android:textSize="18sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/gap"
+            android:layout_weight="53"
+            android:orientation="vertical">
+
+            <!-- Android Auto: a solid teal card while a phone is connected -->
+            <LinearLayout
+                android:id="@+id/tile_aa"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="29"
+                android:background="@drawable/tile_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingEnd="20dp"
+                android:paddingStart="24dp">
+
+                <ImageView
+                    android:id="@+id/tile_aa_icon"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:src="@drawable/ic_car"
+                    android:tint="@color/accent" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="20dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tile_aa_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Android Auto"
+                        android:textColor="@color/text"
+                        android:textSize="25sp" />
+
+                    <TextView
+                        android:id="@+id/tile_aa_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No phone connected"
+                        android:textColor="@color/text_dim"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/tile_aa_arrow"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="@color/text_dim" />
+            </LinearLayout>
+
+            <!-- Now playing -->
+            <LinearLayout
+                android:id="@+id/now_playing"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/gap"
+                android:layout_weight="33"
+                android:background="@drawable/card_bg"
+                android:clickable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingEnd="10dp"
+                android:paddingStart="16dp">
+
+                <ImageView
+                    android:id="@+id/np_art"
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:background="@drawable/art_bg"
+                    android:clipToOutline="true"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_music"
+                    android:tint="@color/text_dim" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/np_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:text="Nothing playing"
+                        android:textColor="@color/text"
+                        android:textSize="19sp" />
+
+                    <TextView
+                        android:id="@+id/np_artist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_dim"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/np_prev"
+                    style="@style/IconButton"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:contentDescription="Previous"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_prev" />
+
+                <ImageButton
+                    android:id="@+id/np_play"
+                    style="@style/IconButton"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:contentDescription="Play or pause"
+                    android:padding="14dp"
+                    android:background="@drawable/button_soft"
+                    android:src="@drawable/cd_ic_play" />
+
+                <ImageButton
+                    android:id="@+id/np_next"
+                    style="@style/IconButton"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:contentDescription="Next"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_next" />
+            </LinearLayout>
+
+            <!-- Engine figures; tap for the gauges -->
+            <LinearLayout
+                android:id="@+id/stats"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/gap"
+                android:layout_weight="30"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="horizontal">
+
+                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg">
+                    <TextView android:id="@+id/stat_rpm" style="@style/BigValue" />
+                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="rpm" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg" android:layout_marginStart="@dimen/gap">
+                    <TextView android:id="@+id/stat_coolant" style="@style/BigValue" />
+                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="coolant" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg" android:layout_marginStart="@dimen/gap">
+                    <TextView android:id="@+id/stat_volt" style="@style/BigValue" />
+                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="volts" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

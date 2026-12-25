@@ -19,6 +19,7 @@ public class PowerReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         String action = intent.getAction();
+        DoubleTapWake.apply(ctx);
         if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
             BatterySaver.arm(ctx);
             return;

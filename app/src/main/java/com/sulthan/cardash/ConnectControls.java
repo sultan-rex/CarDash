@@ -11,13 +11,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.res.ColorStateList;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.provider.Settings;
-import android.widget.ImageView;
 import android.widget.Toast;
 
 import com.andrerinas.openheadunit.host.AutoStart;
@@ -29,7 +27,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Wi-Fi and Bluetooth buttons for the home screen. Each icon shows the current state; tapping
+ * Wi-Fi, Bluetooth, location and auto-start buttons on the Controls panel. Each shows the current state; tapping
  * opens a list to connect. From Android 10 apps may no longer switch Wi-Fi or connect devices,
  * so there the dialogs hand over to the system settings.
  */
@@ -38,11 +36,10 @@ final class ConnectControls {
     /** The phones last chosen by hand, kept so "Chosen phones" can be switched back on. */
     static final String SAVED_PHONES = "aa_saved_macs";
 
-    private final ImageView wifiIcon, btIcon, autoIcon, locIcon;
+    private final ControlTile wifiIcon, btIcon, autoIcon, locIcon;
     private final SharedPreferences prefs;
     private final WifiManager wifi;
     private final BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-    private final int on, off, connected;
 
     private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { refresh(); }
@@ -58,9 +55,6 @@ final class ConnectControls {
         locIcon.setOnClickListener(v -> toggleLocation());
         prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(act);
         autoIcon.setOnClickListener(v -> showAutoStart());
-        on = GaugeView.color(act, R.color.text);
-        off = GaugeView.color(act, R.color.track);
-        connected = GaugeView.color(act, R.color.accent);
         wifiIcon.setOnClickListener(v -> showWifi());
         btIcon.setOnClickListener(v -> showBluetooth());
         if (bt == null) btIcon.setVisibility(android.view.View.GONE);
@@ -82,8 +76,6 @@ final class ConnectControls {
     void stop() {
         try { act.unregisterReceiver(stateReceiver); } catch (IllegalArgumentException ignored) { }
     }
-
-    private static void tint(ImageView v, int color) { v.setImageTintList(ColorStateList.valueOf(color)); }
 
     /** 0 = off, 1 = chosen phones, 2 = any phone. */
     private int autoMode() {
@@ -121,16 +113,22 @@ final class ConnectControls {
     }
 
     void refresh() {
-        tint(locIcon, locationOn() ? connected : off);
+        boolean gps = locationOn();
+        locIcon.set(gps ? ControlTile.ACTIVE : ControlTile.OFF, gps ? "On" : "Off");
         int mode = autoMode();
-        tint(autoIcon, mode == 2 ? connected : mode == 1 ? on : off);
+        autoIcon.set(mode == 0 ? ControlTile.OFF : ControlTile.ACTIVE,
+                mode == 0 ? "Off" : mode == 1 ? "Chosen phones" : "Any phone");
         boolean wifiOn = wifi != null && wifi.isWifiEnabled();
-        tint(wifiIcon, !wifiOn ? off : currentSsid() != null ? connected : on);
+        String ssid = currentSsid();
+        boolean joined = wifiOn && wifi.getConnectionInfo() != null && wifi.getConnectionInfo().getNetworkId() != -1;
+        wifiIcon.set(!wifiOn ? ControlTile.OFF : ssid != null || joined ? ControlTile.ACTIVE : ControlTile.ON,
+                !wifiOn ? "Off" : ssid != null ? ssid : joined ? "Connected" : "Not connected");
         if (bt != null) {
             boolean btOn = bt.isEnabled();
-            tint(btIcon, !btOn ? off : bt.getProfileConnectionState(BluetoothProfile.A2DP) == BluetoothProfile.STATE_CONNECTED
-                    || bt.getProfileConnectionState(BluetoothProfile.HEADSET) == BluetoothProfile.STATE_CONNECTED
-                    ? connected : on);
+            boolean linked = btOn && (bt.getProfileConnectionState(BluetoothProfile.A2DP) == BluetoothProfile.STATE_CONNECTED
+                    || bt.getProfileConnectionState(BluetoothProfile.HEADSET) == BluetoothProfile.STATE_CONNECTED);
+            btIcon.set(!btOn ? ControlTile.OFF : linked ? ControlTile.ACTIVE : ControlTile.ON,
+                    !btOn ? "Off" : linked ? "Connected" : "On");
         }
     }
 

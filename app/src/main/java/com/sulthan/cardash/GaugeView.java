@@ -9,11 +9,9 @@ import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
-import java.util.Locale;
-
 /**
  * A 240° gauge in the Horizon style: a thick arc that fills teal, turning amber as it nears the
- * warning value and red past it, with a glowing tip and a large thin readout.
+ * warning value and red past it, with a glowing tip and a large readout.
  */
 public class GaugeView extends View {
     private static final float START = 150f;
@@ -32,6 +30,7 @@ public class GaugeView extends View {
     private final Paint labelText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
     private final ArcStyle style;
+    private final Readout readout = new Readout();
     private final int dim;
 
     public GaugeView(Context ctx, AttributeSet attrs) {
@@ -51,10 +50,9 @@ public class GaugeView extends View {
 
         valueText.setColor(color(ctx, R.color.text));
         valueText.setTextAlign(Paint.Align.CENTER);
-        valueText.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+        valueText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         labelText.setColor(dim);
         labelText.setTextAlign(Paint.Align.CENTER);
-        labelText.setLetterSpacing(0.1f);
     }
 
     private static String str(String s) { return s == null ? "" : s; }
@@ -72,6 +70,7 @@ public class GaugeView extends View {
 
     /** NaN shows "--". */
     public void setValue(double v) {
+        if (Float.compare((float) v, target) == 0) return;
         target = (float) v;
         if (Float.isNaN(shown) || Float.isNaN(target)) shown = target;
         invalidate();
@@ -103,13 +102,13 @@ public class GaugeView extends View {
         style.setStroke(stroke);
         style.colours(cx, cy, START, SWEEP, amberAt, redAt);
         style.draw(c, oval, START, SWEEP, frac, amberAt, redAt);
-        String text = Float.isNaN(shown) ? "--" : String.format(Locale.US, "%." + decimals + "f", shown);
+        String text = readout.of(shown, decimals);
 
         valueText.setTextSize(size * 0.24f);
         c.drawText(text, cx, cy + size * 0.07f, valueText);
-        labelText.setTextSize(size * 0.08f);
+        labelText.setTextSize(size * 0.1f);
         c.drawText(unit, cx, cy + size * 0.2f, labelText);
-        labelText.setTextSize(size * 0.085f);
-        c.drawText(title.toUpperCase(Locale.US), cx, cy + r * 0.5f + size * 0.12f, labelText);
+        labelText.setTextSize(size * 0.115f);
+        c.drawText(title, cx, cy + r * 0.5f + size * 0.12f, labelText);
     }
 }

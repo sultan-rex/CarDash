@@ -2734,6 +2734,15 @@ class NativeAaHandshakeManager(
                         if (NativeDriverSelectionPolicy.wakeRoundSpent(outcome)) roundsDialled++
                         if (keepWaking()) delay(POKE_RETRY_GAP_MS)
                     }
+                    // This wake took the retry loop's place. If nothing answered (another Bluetooth
+                    // search can keep the radio busy through every round) hand back to that loop, or
+                    // the screen says "waiting" with nobody calling the phone any more.
+                    if (outcome == BluetoothWakePolicy.WakeOutcome.DIALLED && isActive && !commManager.isConnected) {
+                        AppLog.i("NativeAA: the chosen phone did not answer; going back to waking it at intervals.")
+                        delay(POKE_RETRY_GAP_MS)
+                        manualPokeInFlight = false
+                        triggerPoke()
+                    }
                 } finally {
                     manualPokeInFlight = false
                 }

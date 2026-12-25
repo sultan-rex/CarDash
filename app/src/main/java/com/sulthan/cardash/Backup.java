@@ -115,7 +115,8 @@ final class Backup {
     private static boolean transientKey(String k) {
         // Not "saver_minutes": that is the user's battery saver setting and must travel.
         return k.equals("saver_active") || k.equals("saver_wifi_was_on") || k.equals("saver_bt_was_on")
-                || k.equals("crash_times") || k.equals("service_reminded_day");
+                || k.equals("crash_times") || k.equals("service_reminded_day")
+                || k.equals(QuietMode.PREF_SCAN_WAS);
     }
 
     /** Writes drives.csv and fuel.csv; returns the folder. */

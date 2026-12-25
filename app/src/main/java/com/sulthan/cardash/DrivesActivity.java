@@ -45,7 +45,13 @@ public class DrivesActivity extends Activity {
         monthFuel = findViewById(R.id.d_month_fuel);
         findViewById(R.id.d_export).setOnClickListener(v -> exportCsv());
 
-        findViewById(R.id.d_back).setOnClickListener(v -> finish());
+        DockView dock = findViewById(R.id.dock);
+        dock.select(DockView.DRIVES);
+        dock.setOnPick(item -> {
+            if (item == DockView.DRIVES) return;
+            if (item == DockView.HUD) startActivity(new android.content.Intent(this, HudActivity.class));
+            else MainActivity.open(this, item);
+        });
         findViewById(R.id.d_prev).setOnClickListener(v -> shift(-1));
         findViewById(R.id.d_next).setOnClickListener(v -> shift(1));
         grid.setOnDay(this::showDay);
@@ -90,6 +96,7 @@ public class DrivesActivity extends Activity {
         monthTop.setText(speed(log.monthTop(y, m0)));
         monthFuel.setText(fuelFor(log.monthKm(y, m0)));
         empty.setVisibility(log.isEmpty() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.d_month_card).setVisibility(log.isEmpty() ? View.GONE : View.VISIBLE);
 
         Calendar now = Calendar.getInstance();
         if (now.get(Calendar.YEAR) == y && now.get(Calendar.MONTH) == m0) showDay(now.get(Calendar.DAY_OF_MONTH));

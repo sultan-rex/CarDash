@@ -10,8 +10,6 @@ import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
-import java.util.Locale;
-
 /**
  * The "horizon": a wide, shallow arc across the top of the home screen that fills with the speed.
  * Its colour runs from teal through amber to red as the speed rises, with a bright dot at the tip.
@@ -37,6 +35,10 @@ public class HorizonView extends View {
     private final RectF oval = new RectF();
     private final int accent, amber, red;
     private float cx, cy, r, stroke;
+    private boolean ticks = true;
+    /** Tick lines and number positions, worked out once per size or range change. */
+    private float[] tickLines = new float[0], numAt = new float[0];
+    private String[] numText = new String[0];
 
     public HorizonView(Context ctx, AttributeSet attrs) {
         super(ctx, attrs);
@@ -54,14 +56,43 @@ public class HorizonView extends View {
         tick.setStrokeCap(Paint.Cap.ROUND);
         num.setColor(GaugeView.color(ctx, R.color.text_dim));
         num.setTextAlign(Paint.Align.CENTER);
-        num.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        num.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     }
 
     /** Full scale and label step in the displayed unit (160/40 for km/h, 100/20 for mph). */
     public void setRange(float max, float step) {
+        if (max == this.max && step == this.step) return;
         this.max = max;
         this.step = step;
+        placeTicks();
         invalidate();
+    }
+
+    /** Without ticks only the plain arc is drawn. */
+    void setTicks(boolean on) {
+        ticks = on;
+        invalidate();
+    }
+
+    private void placeTicks() {
+        if (getWidth() == 0) return;
+        float d = getResources().getDisplayMetrics().density;
+        int n = Math.round(max / step) + 1;
+        tickLines = new float[n * 4];
+        numAt = new float[n * 2];
+        numText = new String[n];
+        for (int i = 0; i < n; i++) {
+            double a = Math.toRadians(START + SWEEP * i * step / max);
+            float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+            float r1 = r - stroke / 2f - 6 * d, r2 = r1 - 8 * d, rl = r2 - 12 * d;
+            tickLines[i * 4] = cx + r1 * cos;
+            tickLines[i * 4 + 1] = cy + r1 * sin;
+            tickLines[i * 4 + 2] = cx + r2 * cos;
+            tickLines[i * 4 + 3] = cy + r2 * sin;
+            numAt[i * 2] = cx + rl * cos;
+            numAt[i * 2 + 1] = cy + rl * sin + 4 * d;
+            numText[i] = Integer.toString(Math.round(i * step));
+        }
     }
 
     /** A wider arc (up to about 270 degrees) makes a round gauge for narrow places. */
@@ -113,21 +144,16 @@ public class HorizonView extends View {
         m.setRotate(START - lead, cx, cy);
         g.setLocalMatrix(m);
         fill.setShader(g);
+        placeTicks();
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        float d = getResources().getDisplayMetrics().density;
         c.drawArc(oval, START, SWEEP, false, track);
 
-        // Ticks and labels just inside the arc.
-        for (float v = 0; v <= max + 0.01f; v += step) {
-            double a = Math.toRadians(START + SWEEP * v / max);
-            float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
-            float r1 = r - stroke / 2f - 6 * d, r2 = r1 - 8 * d;
-            c.drawLine(cx + r1 * cos, cy + r1 * sin, cx + r2 * cos, cy + r2 * sin, tick);
-            float rl = r2 - 12 * d;
-            c.drawText(String.format(Locale.US, "%.0f", v), cx + rl * cos, cy + rl * sin + 4 * d, num);
+        if (ticks) {
+            c.drawLines(tickLines, tick);
+            for (int i = 0; i < numText.length; i++) c.drawText(numText[i], numAt[i * 2], numAt[i * 2 + 1], num);
         }
 
         // Ease the fill toward the target.

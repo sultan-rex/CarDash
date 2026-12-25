@@ -4,4 +4,6 @@
          a strip about 51 px wide along one long edge (found with Settings > Problems > Touch test), and the screen
          can flip 180 degrees, so both sides stay clear of buttons. -->
     <dimen name="edge_safe">64dp</dimen>
+    <!-- Gap between cards. -->
+    <dimen name="gap">14dp</dimen>
 </resources>

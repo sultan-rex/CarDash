@@ -31,13 +31,14 @@ final class FuelPage {
     private final TextView avg, avgUnit, last, best, costPerKm, month, total, range, empty;
     private final ListView list;
     private final HorizonView arc;
-    /** Called after the log changes, so other screens (the home mileage) can update. */
-    Runnable onChange;
+    /** Called after a fill-up is added or deleted, so the home mileage can update. */
+    private final Runnable onChange;
 
-    FuelPage(Activity act, Prefs prefs) {
+    FuelPage(Activity act, Prefs prefs, FuelLog log, Runnable onChange) {
         this.act = act;
         this.prefs = prefs;
-        log = new FuelLog(act);
+        this.log = log;
+        this.onChange = onChange;
         avg = act.findViewById(R.id.fuel_avg);
         avgUnit = act.findViewById(R.id.fuel_avg_unit);
         last = act.findViewById(R.id.fuel_last);
@@ -105,18 +106,17 @@ final class FuelPage {
         range.setText(Double.isNaN(s.avgKmPerFill) ? "--"
                 : String.format(Locale.getDefault(), "%.0f %s", dist(s.avgKmPerFill), distUnit()));
         list.setAdapter(new Rows(log.entries()));
-        if (onChange != null) onChange.run();
     }
 
     /**
      * Average fuel mileage for the home screen: km per litre (miles per gallon in imperial), from the
      * full-tank fill-ups. "--" until there are two full fills to measure between.
      */
-    String mileage() {
+    static String mileage(FuelLog log, boolean imperial) {
         double l100 = log.stats().avgL100;
-        if (Double.isNaN(l100) || l100 <= 0) return imperial() ? "-- mpg avg" : "-- km/L avg";
-        return imperial() ? String.format(Locale.getDefault(), "%.1f mpg avg", 235.215 / l100)
-                : String.format(Locale.getDefault(), "%.1f km/L avg", 100.0 / l100);
+        if (Double.isNaN(l100) || l100 <= 0) return imperial ? "-- mpg average" : "-- km/L average";
+        return imperial ? String.format(Locale.getDefault(), "%.1f mpg average", 235.215 / l100)
+                : String.format(Locale.getDefault(), "%.1f km/L average", 100.0 / l100);
     }
 
     private final class Rows extends ArrayAdapter<FuelLog.Entry> {
@@ -150,9 +150,7 @@ final class FuelPage {
         // A label above the field: the hint alone disappears once a value is filled in.
         android.widget.TextView label = new android.widget.TextView(act);
         label.setText(hint);
-        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setAllCaps(true);
-        label.setLetterSpacing(0.12f);
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
         label.setTextColor(GaugeView.color(act, R.color.accent));
         label.setPadding(0, Math.round(10 * act.getResources().getDisplayMetrics().density), 0, 0);
         box.addView(label);
@@ -231,6 +229,7 @@ final class FuelPage {
             e.full = full.isChecked();
             log.add(e);
             refresh();
+            onChange.run();
             d.dismiss();
         });
     }
@@ -239,7 +238,7 @@ final class FuelPage {
         new AlertDialog.Builder(act, ThemeMode.dialogTheme(act))
                 .setTitle("Delete this fill-up?")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete", (dlg, w) -> { log.remove(e); refresh(); })
+                .setPositiveButton("Delete", (dlg, w) -> { log.remove(e); refresh(); onChange.run(); })
                 .show();
     }
 }

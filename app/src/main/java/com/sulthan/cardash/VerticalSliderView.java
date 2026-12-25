@@ -44,7 +44,9 @@ public class VerticalSliderView extends View {
     }
 
     void setProgress(int p) {
-        progress = Math.max(0, Math.min(max, p));
+        p = Math.max(0, Math.min(max, p));
+        if (p == progress) return;
+        progress = p;
         invalidate();
     }
 

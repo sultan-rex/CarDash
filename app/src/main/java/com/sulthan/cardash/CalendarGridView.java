@@ -35,9 +35,9 @@ public class CalendarGridView extends View {
         dimColor = GaugeView.color(ctx, R.color.text_dim);
         accent = GaugeView.color(ctx, R.color.accent);
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        text.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         small.setTextAlign(Paint.Align.CENTER);
-        small.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tint.setStyle(Paint.Style.FILL);
         ring.setStyle(Paint.Style.STROKE);
         ring.setColor(accent);

@@ -3,6 +3,7 @@
 <resources>
     <style name="CdAppTheme" parent="android:Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/bg</item>
+        <item name="android:alertDialogTheme">@style/CdDialog</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorPrimary">@color/bg</item>
         <item name="android:colorPrimaryDark">@color/bg</item>
@@ -14,5 +15,14 @@
         <item name="android:colorPrimary">@color/card</item>
         <item name="android:colorPrimaryDark">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
+        <item name="android:alertDialogTheme">@style/CdDialog</item>
+    </style>
+
+    <!-- Pop-up boxes: the same rounded cards and accent as the pages. -->
+    <style name="CdDialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
     </style>
 </resources>

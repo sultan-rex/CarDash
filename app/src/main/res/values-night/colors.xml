@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="bg">#000000</color>
-    <color name="card">#121212</color>
+    <color name="card">#141414</color>
     <color name="card_stroke">#00000000</color>
-    <color name="accent_soft">#1A2EC4B6</color>
+    <color name="accent_soft">#332EC4B6</color>
     <color name="card_pressed">#242424</color>
     <color name="line">#1E1E1E</color>
     <color name="text">#F5F5F5</color>
-    <color name="text_dim">#7C7C7C</color>
+    <color name="text_dim">#9A9A9A</color>
     <color name="accent">#2EC4B6</color>
     <color name="warn">#FF5A5F</color>
-    <color name="track">#262626</color>
+    <color name="track">#2A2A2A</color>
+    <!-- Text and icons on a solid accent card. -->
+    <color name="on_accent">#04302C</color>
+    <color name="accent_pressed">#25A396</color>
+    <color name="dialog">#1C1C1C</color>
     <color name="ok">#3DDC84</color>
 </resources>

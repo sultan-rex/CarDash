@@ -42,7 +42,8 @@ public class SwitchOverlayService extends Service {
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             update();
-            ui.postDelayed(this, 700);
+            // Quick while the button is up (it follows which screen is in front), slow while no phone is there.
+            ui.postDelayed(this, button != null ? 700 : 2000);
         }
     };
 

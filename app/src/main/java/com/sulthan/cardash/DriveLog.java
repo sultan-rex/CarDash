@@ -6,7 +6,8 @@ import android.preference.PreferenceManager;
 
 import java.util.Calendar;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Collection;
+import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /**
@@ -47,7 +48,7 @@ final class DriveLog {
     private static DriveLog instance;
 
     private final Store store;
-    private final Map<String, Day> days = new TreeMap<>();
+    private final NavigableMap<String, Day> days = new TreeMap<>();
     private boolean dirty;
     private long lastSave;
 
@@ -107,30 +108,31 @@ final class DriveLog {
 
     synchronized double monthTop(int year, int month0) {
         double top = 0;
-        for (Day d : days.values()) if (inMonth(d, year, month0) && d.topKmh > top) top = d.topKmh;
+        for (Day d : month(year, month0)) if (d.topKmh > top) top = d.topKmh;
         return top;
     }
 
     synchronized double monthKm(int year, int month0) {
         double km = 0;
-        for (Day d : days.values()) if (inMonth(d, year, month0)) km += d.km;
+        for (Day d : month(year, month0)) km += d.km;
         return km;
     }
 
     synchronized int monthDays(int year, int month0) {
         int n = 0;
-        for (Day d : days.values()) if (inMonth(d, year, month0) && d.km > 0) n++;
+        for (Day d : month(year, month0)) if (d.km > 0) n++;
         return n;
     }
 
-    private static boolean inMonth(Day d, int year, int month0) {
-        return d.date.startsWith(String.format(Locale.US, "%04d-%02d-", year, month0 + 1));
+    /** The days of one month: a slice of the date-sorted map, so the rest of the history is not looked at. */
+    private Collection<Day> month(int year, int month0) {
+        return days.subMap(key(year, month0, 1), true, key(year, month0, 31), true).values();
     }
 
     /** Distance recorded on the days after [dayKey] (that day itself not included). */
     synchronized double kmAfter(String dayKey) {
         double km = 0;
-        for (Day d : days.values()) if (d.date.compareTo(dayKey) > 0) km += d.km;
+        for (Day d : days.tailMap(dayKey, false).values()) km += d.km;
         return km;
     }
 

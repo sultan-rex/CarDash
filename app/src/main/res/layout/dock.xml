@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout android:id="@+id/dock_home" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_home" />
+        <TextView style="@style/DockLabel" android:text="Home" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/dock_gauges" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_speed" />
+        <TextView style="@style/DockLabel" android:text="Gauges" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/dock_fuel" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_fuel" />
+        <TextView style="@style/DockLabel" android:text="Fuel" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/dock_drives" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_calendar" />
+        <TextView style="@style/DockLabel" android:text="Drives" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/dock_hud" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_hud" />
+        <TextView style="@style/DockLabel" android:text="HUD" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/dock_controls" style="@style/DockItem">
+        <ImageView style="@style/DockIcon" android:src="@drawable/ic_tune" />
+        <TextView style="@style/DockLabel" android:text="Controls" />
+    </LinearLayout>
+</merge>

@@ -38,6 +38,7 @@ final class QuietMode {
         ui.post(() -> restoreScan(app)); // left over if the app was killed during a session
         Runnable leave = () -> set(app, false);
         HostBridge.setConnectionListener(connected -> {
+            IdleScreen.onPhone(connected);
             ui.removeCallbacks(leave);
             if (connected) set(app, true);
             else if (active) ui.postDelayed(leave, RESTORE_DELAY_MS);

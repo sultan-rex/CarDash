@@ -85,7 +85,7 @@ public class SwitchOverlayService extends Service {
     private void update() {
         boolean enabled = prefs.getBoolean(PREF_ENABLED, true);
         if (!enabled) { stopSelf(); return; }
-        boolean show = canDraw() && HostBridge.isConnected(this);
+        boolean show = canDraw() && HostBridge.isConnected(this) && !HudActivity.isShowing();
         if (!show) { remove(); return; }
         if (button == null) add();
         else keepDocked();

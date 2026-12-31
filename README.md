@@ -30,8 +30,11 @@ screen off, the car adapter's state, and Settings.
 - **Service:** jobs such as an oil change repeat every so many km and/or months. *Mark as done* records the odometer, which
   also corrects the odometer estimate (last reading typed in plus distance recorded since). A banner shows once a day
   when a job is due.
-- **HUD:** the speed, very large on black, flipped so it can be read reflected in the windshield. Tap to change the flip
-  (top to bottom, left to right, none); back or a long press leaves.
+- **HUD:** the speed, very large on black, with the next turn while Google Maps navigates over Android Auto, flipped so it
+  can be read reflected in the windshield. Tap to change the flip (top to bottom, left to right, none); back or a long
+  press leaves.
+- **Screen off by itself** (Settings): 1 minute after the last touch when Android Auto is not connected, 10 minutes when it
+  is. A playing song, navigation, a moving car and the HUD keep the screen on. Needs the *Screen off* permission.
 - **Backup** (Settings → Backup): one file with every CarDash and Android Auto setting, the fuel log, drives and service
   reminders, in the tablet's `CarDash` folder. *Restore from backup* reads it back and restarts the app.
 - **Battery saver** (Settings → Battery saver, default 10 minutes): after the car is switched off (charging stops) and the

@@ -45,6 +45,7 @@ public class TripService extends Service implements LocationListener {
             double speed = currentSpeed(now);
             if (sp.getBoolean(PREF_ENABLED, true)) log.add(System.currentTimeMillis(), speed, dt);
             alerts.tick(speed);
+            noteSpeed(speed);
             ui.postDelayed(this, TICK_MS);
         }
     };
@@ -53,6 +54,22 @@ public class TripService extends Service implements LocationListener {
      * Starts or stops the service to match the settings. It runs while drives are recorded or any
      * warning is on, and pauses while the battery saver has the car switched off.
      */
+    /** Slower than this is GPS drift or walking pace. */
+    private static final double MOVING_KMH = 8;
+    private static int movingTicks;
+    private static volatile long movedAt;
+
+    /** A few readings in a row, because a parked tablet's GPS sometimes jumps. */
+    private static void noteSpeed(double kmh) {
+        movingTicks = kmh >= MOVING_KMH ? movingTicks + 1 : 0;
+        if (movingTicks >= 3) movedAt = android.os.SystemClock.elapsedRealtime();
+    }
+
+    /** The car moved in the last few seconds. */
+    static boolean movingNow() {
+        return movedAt != 0 && android.os.SystemClock.elapsedRealtime() - movedAt < 10_000;
+    }
+
     static void sync(Context ctx) {
         Intent i = new Intent(ctx, TripService.class);
         if (wanted(ctx)) ctx.startService(i);

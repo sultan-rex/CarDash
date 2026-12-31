@@ -116,6 +116,23 @@
             android:title="Clear drive history" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="Screen off by itself (double tap to wake)">
+        <ListPreference
+            android:defaultValue="1"
+            android:entries="@array/idle_off_minutes"
+            android:entryValues="@array/idle_off_minutes_values"
+            android:key="idle_off_alone"
+            android:summary="%s"
+            android:title="When Android Auto is not connected" />
+        <ListPreference
+            android:defaultValue="10"
+            android:entries="@array/idle_off_minutes"
+            android:entryValues="@array/idle_off_minutes_values"
+            android:key="idle_off_connected"
+            android:summary="%s"
+            android:title="With Android Auto: no touch, music or navigation" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Battery saver">
         <ListPreference
             android:defaultValue="10"

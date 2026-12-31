@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.host
 import android.content.Context
 import android.content.Intent
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.AapNavigation
 import com.andrerinas.openheadunit.aap.AapProjectionActivity
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.ConnectionStage
@@ -30,6 +31,14 @@ object HostBridge {
         null, ConnectionStage.WAITING_FOR_PHONE -> false
         else -> true
     }
+
+    /** True while the connected phone guides along a route (a map that is only open does not count). */
+    @JvmStatic
+    fun isNavigating(): Boolean = AapNavigation.navigating
+
+    /** The next step of the running route, or null. */
+    @JvmStatic
+    fun nextTurn(): NextTurn? = AapNavigation.nextTurn
 
     fun interface ConnectionListener { fun onConnectionChanged(connected: Boolean) }
 

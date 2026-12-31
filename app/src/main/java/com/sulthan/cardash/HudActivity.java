@@ -3,7 +3,6 @@ package com.sulthan.cardash;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -12,22 +11,20 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.andrerinas.openheadunit.host.HostBridge;
 import com.andrerinas.openheadunit.host.NextTurn;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Windshield mode: the speed (and the next turn, while the phone navigates) mirrored on black, so the tablet lying flat under the
+ * Windshield mode: a speed dial, the time and date and a few readings (and the next turn, while the phone navigates) mirrored on black, so the tablet lying flat under the
  * windshield reflects a readable number at night. Tap to change the mirroring; press back (or
  * long-press) to leave.
  */
@@ -36,11 +33,10 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
     private static final long GPS_FRESH_MS = 3000;
 
     private Prefs prefs;
-    private LinearLayout box;
-    private TextView speed, unit, distance, road;
+    private FrameLayout box;
+    private HudView view;
+    private double l100 = Double.NaN;
     private TurnView arrow;
-    private LinearLayout turnBox;
-    private float speedAlonePx, speedBesidePx;
     private static volatile boolean showing;
 
     /** The windshield screen is in front, so nothing else should be drawn over it. */
@@ -70,42 +66,20 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        // Thick strokes and light colours: only a little of the light comes back from the glass.
+        box = new FrameLayout(this);
+        view = new HudView(this);
+        box.addView(view);
         DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-        int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
-        speedAlonePx = Math.min(h * 0.68f, w * 0.5f);
-        speedBesidePx = Math.min(h * 0.45f, w * 0.27f);
-        speed = text(speedAlonePx, 0xFF5CFFE6);
-        unit = text(h * 0.1f, 0xFFFFFFFF);
-        distance = text(h * 0.16f, 0xFFFFFFFF);
-        road = text(h * 0.11f, 0xFFFFFFFF);
-        road.setSingleLine(true);
-        road.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        road.setPadding(h / 20, h / 30, h / 20, 0);
+        float u = Math.min(dm.widthPixels, dm.heightPixels) / 600f;
         arrow = new TurnView(this);
-
-        // With a route: the turn on the left, the speed on the right, the road's name below. Without: only the speed.
-        turnBox = column();
-        turnBox.addView(arrow, new LinearLayout.LayoutParams((int) (h * 0.46f), (int) (h * 0.46f)));
-        turnBox.addView(distance);
-        LinearLayout speedBox = column();
-        speedBox.addView(speed);
-        speedBox.addView(unit);
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        row.addView(turnBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        row.addView(speedBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        box.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        box.addView(road);
-        turnBox.setVisibility(View.GONE);
-        road.setVisibility(View.GONE);
-        root.addView(box, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        arrow.setColor(HudView.GREEN);
+        arrow.setVisibility(View.GONE);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Math.round(HudView.ARROW_SIZE * u), Math.round(HudView.ARROW_SIZE * u));
+        at.leftMargin = Math.round(HudView.ARROW_X * u);
+        at.topMargin = Math.round(HudView.ARROW_Y * u);
+        box.addView(arrow, at);
+        root.addView(box);
         setContentView(root);
 
         root.setOnClickListener(v -> {
@@ -118,23 +92,6 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
         root.setOnLongClickListener(v -> { finish(); return true; });
         applyMirror();
         Toast.makeText(this, "Tap to change the mirroring. Press back or hold to leave.", Toast.LENGTH_SHORT).show();
-    }
-
-    private LinearLayout column() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setGravity(Gravity.CENTER);
-        return l;
-    }
-
-    private TextView text(float px, int color) {
-        TextView t = new TextView(this);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
-        t.setTextColor(color);
-        t.setGravity(Gravity.CENTER);
-        t.setIncludeFontPadding(false);
-        return t;
     }
 
     /**
@@ -150,6 +107,7 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
     @Override
     protected void onStart() {
         super.onStart();
+        l100 = new FuelLog(this).stats().avgL100;
         ObdManager.get().addListener(this);
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         try {
@@ -189,24 +147,52 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
     private void render() {
         double kmh = obdConnected && !Double.isNaN(obd.speedKmh) ? obd.speedKmh
                 : SystemClock.elapsedRealtime() - gpsAt <= GPS_FRESH_MS ? gpsKmh : Double.NaN;
-        speed.setText(Double.isNaN(kmh) ? "--" : String.format(Locale.US, "%.0f", prefs.speed(kmh)));
-        String line = Double.isNaN(kmh) ? "No GPS signal" : prefs.speedUnit();
-        if (obdConnected && !Double.isNaN(obd.rpm)) line += String.format(Locale.US, "   %.0f rpm", obd.rpm);
-        unit.setText(line);
-        renderTurn(HostBridge.isConnected(this) ? HostBridge.nextTurn() : null);
+        view.speed = Double.isNaN(kmh) ? Double.NaN : prefs.speed(kmh);
+        view.scale = prefs.mph() ? 100 : 160;
+        view.unit = Double.isNaN(kmh) ? "No GPS" : prefs.speedUnit();
+        NextTurn t = HostBridge.isConnected(this) ? HostBridge.nextTurn() : null;
+        if (!TurnView.known(t)) t = null;
+        view.route = t != null;
+        arrow.setVisibility(t != null ? View.VISIBLE : View.GONE);
+        if (t != null) {
+            arrow.set(t);
+            view.distance = TurnView.distance(t.meters, prefs.mph());
+            view.road = t.road;
+        }
+        view.readings = readings(t);
+        view.invalidate();
     }
 
-    private void renderTurn(NextTurn t) {
-        boolean show = TurnView.known(t);
-        if (show != (turnBox.getVisibility() == View.VISIBLE)) {
-            turnBox.setVisibility(show ? View.VISIBLE : View.GONE);
-            speed.setTextSize(TypedValue.COMPLEX_UNIT_PX, show ? speedBesidePx : speedAlonePx);
+    /** What is left of the route, or today's driving without one; then the engine speed and the average mileage. */
+    private HudView.Reading[] readings(NextTurn t) {
+        List<HudView.Reading> out = new ArrayList<>();
+        if (t != null) {
+            if (t.destinationMeters >= 0) out.add(new HudView.Reading(R.drawable.ic_location, distance(t.destinationMeters / 1000.0)));
+            if (t.destinationSeconds >= 0) out.add(new HudView.Reading(HudView.CLOCK_ICON, duration(t.destinationSeconds)));
         }
-        road.setVisibility(show && !t.road.isEmpty() ? View.VISIBLE : View.GONE);
-        if (!show) return;
-        arrow.set(t);
-        distance.setText(TurnView.distance(t.meters, prefs.mph()));
-        road.setText(t.road);
+        if (out.isEmpty()) {
+            DriveLog.Day day = DriveLog.get(this).day(DriveLog.key(System.currentTimeMillis()));
+            out.add(new HudView.Reading(R.drawable.ic_car, distance(day == null ? 0 : day.km)));
+            out.add(new HudView.Reading(HudView.CLOCK_ICON, duration(day == null ? 0 : (long) day.movingSec)));
+        }
+        if (obdConnected && !Double.isNaN(obd.rpm)) {
+            out.add(new HudView.Reading(R.drawable.ic_speed, String.format(Locale.US, "%.0f", obd.rpm)));
+        }
+        if (l100 > 0) { // not when unknown (NaN)
+            out.add(new HudView.Reading(R.drawable.ic_fuel, prefs.mph() ? String.format(Locale.US, "%.0f mpg", 235.215 / l100)
+                    : String.format(Locale.US, "%.0f km/L", 100 / l100)));
+        }
+        return out.toArray(new HudView.Reading[0]);
+    }
+
+    private String distance(double km) {
+        double v = prefs.dist(km);
+        return String.format(Locale.US, v < 9.95 ? "%.1f %s" : "%.0f %s", v, prefs.distUnit());
+    }
+
+    private static String duration(long sec) {
+        long m = Math.round(sec / 60.0);
+        return m < 60 ? m + " min" : String.format(Locale.US, "%dh %02d", m / 60, m % 60);
     }
 
     @Override public void onObdData(ObdData data) { obd = data; }
@@ -216,6 +202,8 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
     public void onLocationChanged(Location l) {
         gpsKmh = l.hasSpeed() ? l.getSpeed() * 3.6 : Double.NaN;
         gpsAt = SystemClock.elapsedRealtime();
+        // Standing still the direction is noise; the last one stays.
+        if (l.hasBearing() && gpsKmh > 5) view.heading = l.getBearing();
     }
 
     @Override public void onStatusChanged(String p, int s, Bundle b) { }

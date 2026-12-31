@@ -7,7 +7,7 @@ import com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.Navigatio
 import com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus.NextTurnDetail
 
 /** The next step of the route the phone is guiding along, for a host app to draw. */
-class NextTurn(
+class NextTurn @JvmOverloads constructor(
     @JvmField val kind: Kind,
     /** For the kinds that have a side: true = left. */
     @JvmField val left: Boolean,
@@ -16,7 +16,10 @@ class NextTurn(
     /** Metres to the turn, or -1 when unknown. */
     @JvmField val meters: Int,
     /** The road turned into, or empty. */
-    @JvmField val road: String
+    @JvmField val road: String,
+    /** Metres and seconds to the end of the route, or -1 when the phone does not say. */
+    @JvmField val destinationMeters: Int = -1,
+    @JvmField val destinationSeconds: Long = -1
 ) {
     enum class Kind { UNKNOWN, STRAIGHT, KEEP, SLIGHT, TURN, SHARP, U_TURN, MERGE, ROUNDABOUT, FERRY, DESTINATION }
 
@@ -35,12 +38,16 @@ class NextTurn(
                 ?.stepDistance?.distance?.meters
                 ?: s.nextTurnDistance?.payload?.takeIf { it.hasDistanceMeters() }?.distanceMeters
                 ?: -1
+            // The last one is the end of the route; any before it are stops on the way.
+            val end = s.currentPosition?.payload?.destinationDistancesList?.lastOrNull()
             return NextTurn(
                 kind = if (maneuver != null) kind(maneuver.type) else kind(detail!!),
                 left = if (maneuver != null) maneuver.type.name.endsWith("LEFT") else detail!!.side == NextTurnDetail.Side.LEFT,
                 exit = maneuver?.roundaboutExitNumber ?: detail?.turnNumber ?: 0,
                 meters = meters,
-                road = NavigationRoadPolicy.maneuverRoad(state, detail).orEmpty()
+                road = NavigationRoadPolicy.maneuverRoad(state, detail).orEmpty(),
+                destinationMeters = end?.takeIf { it.hasDistance() && it.distance.hasMeters() }?.distance?.meters ?: -1,
+                destinationSeconds = end?.takeIf { it.hasTimeToArrivalSeconds() }?.timeToArrivalSeconds ?: -1
             )
         }
 

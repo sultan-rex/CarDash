@@ -36,9 +36,10 @@ screen off, the car adapter's state, and Settings.
   shows once when 30 days are left, then daily from the last week on.
 - **Range left:** tap *Range left* on the Fuel page to enter the tank size and how full it is now. The range is an estimate from
   the average mileage and the distance recorded since; a full fill-up resets it. A reminder shows once per tank (default at 50 km).
-- **HUD:** the speed, very large on black, with the next turn while Google Maps navigates over Android Auto, flipped so it
-  can be read reflected in the windshield. Tap to change the flip (top to bottom, left to right, none); back or a long
-  press leaves. It can open by itself at night on a route (Settings → Windshield, off by default).
+- **HUD:** a round speed dial, the time and date, today's distance and driving time, average mileage and (with the adapter)
+  rpm, bright on black and flipped so they can be read reflected in the windshield. A compass appears once the car moves. While
+  Google Maps navigates over Android Auto it shows the next turn, and the distance and time left when the phone sends them.
+  Tap to change the flip (top to bottom, left to right, none); back or a long press leaves. It can open by itself at night on a route (Settings → Windshield, off by default).
 - **Screen off by itself** (Settings): 1 minute after the last touch when Android Auto is not connected, 10 minutes when it
   is. A playing song, navigation, a moving car and the HUD keep the screen on. Needs the *Screen off* permission.
 - **Backup** (Settings → Backup): one file with every CarDash and Android Auto setting, the fuel log, drives and service

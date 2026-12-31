@@ -43,30 +43,42 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     private TextView npTitle, npArtist;
     private ImageButton npPlay;
     private PagerView pager;
-    private View[] dots;
-    private ImageButton btnTheme;
+    private DockView dock;
+    private View controls; // the Controls panel, built the first time it is opened
+    private ControlTile btnTheme, obdTile;
     private boolean appliedNight;
     private VerticalSliderView slVolume, slBrightness;
     private ImageButton btnMute, btnDim;
     private android.media.AudioManager audio;
     private boolean slidersBusy; // a finger is on a slider, so do not fight it with a refresh
-    private TextView sTopDay, sTopMonth, sKmDay, sKmDayLabel, sService;
+    private TextView sTopDay, sTopMonth, sKmDay, sService;
     private View aaTile;
     private ImageView aaIcon;
-    private TextView aaStatus;
+    private TextView aaTitle, aaStatus, phoneStatus;
+    private ImageView aaArrow, phoneDot;
     private Boolean aaShown; // what the tile currently shows; null until first drawn
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable aaPoll = new Runnable() {
         @Override public void run() {
             if (pager != null && pager.isScrolling()) { ui.postDelayed(this, 300); return; } // never relayout mid-swipe
             if (ThemeMode.night(MainActivity.this) != appliedNight) { recreate(); return; } // 7 pm or 6 am passed
-            updateAaTile();
-            updateDriveStats();
-            syncSliders();
+            if (showing(DockView.HOME)) { updateAaTile(); updateTripStats(false); }
+            if (showing(DockView.GAUGES)) updateDriveStats();
+            if (controlsOpen()) syncSliders();
             ui.postDelayed(this, 1500);
         }
     };
-    private FuelPage fuel;
+    private FuelLog fuelLog;
+    private FuelPage fuel; // null until the Fuel page has been built
+    private boolean fuelStale;
+    private TextView homeMileage;
+    private TextView[] statLabels;
+    private TurnView aaTurn;
+    private ImageView dtcIcon; // null until the Gauges page has been built
+    private TextView dtcLabel;
+    /** Stored fault codes when last read, or -1 when not read. Kept while the screen is rebuilt. */
+    private static int dtcCount = -1;
+    private static boolean dtcAsked;
     private ConnectControls connect;
     private SpeedoView speedo;
     private HorizonView horizon;
@@ -75,6 +87,8 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     private double gpsSpeedKmh = Double.NaN;
     private ObdData lastObd = new ObdData();
     private boolean obdConnected;
+    private ObdManager.State obdState = ObdManager.State.DISCONNECTED;
+    private String obdMessage = "";
 
     private MediaSessionManager sessions;
     private MediaController controller;
@@ -105,47 +119,40 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         npArtist = findViewById(R.id.np_artist);
         npPlay = findViewById(R.id.np_play);
 
-        sTopDay = findViewById(R.id.s_top_day);
-        sTopMonth = findViewById(R.id.s_top_month);
-        sKmDay = findViewById(R.id.s_km_day);
-        sKmDayLabel = findViewById(R.id.s_km_day_label);
-        findViewById(R.id.btn_drives).setOnClickListener(v -> startActivity(new Intent(this, DrivesActivity.class)));
-        sService = findViewById(R.id.s_service);
-        findViewById(R.id.btn_service).setOnClickListener(v -> ServiceUi.show(this));
-        findViewById(R.id.btn_hud).setOnClickListener(v -> startActivity(new Intent(this, HudActivity.class)));
         appliedNight = ThemeMode.night(this);
-        btnTheme = findViewById(R.id.btn_theme);
-        btnTheme.setOnClickListener(v -> showThemeDialog());
-        updateThemeButton();
-        setupSliders();
         aaTile = findViewById(R.id.tile_aa);
         aaIcon = findViewById(R.id.tile_aa_icon);
-        aaStatus = null; // the round Android Auto button shows the connection with a teal ring instead
+        aaTitle = findViewById(R.id.tile_aa_title);
+        aaStatus = findViewById(R.id.tile_aa_status);
+        aaArrow = findViewById(R.id.tile_aa_arrow);
+        phoneDot = findViewById(R.id.phone_dot);
+        phoneStatus = findViewById(R.id.phone_status);
         aaTile.setOnClickListener(v -> openAndroidAuto());
-        pager = findViewById(R.id.pager);
-        dots = new View[]{findViewById(R.id.dot_0), findViewById(R.id.dot_1), findViewById(R.id.dot_2)};
-        pager.setOnPageChange(this::showPageBar);
-        showPageBar(0);
-        speedo = findViewById(R.id.g_speedo);
         horizon = findViewById(R.id.horizon);
-        findViewById(R.id.btn_home_fuel).setOnClickListener(v -> pager.goTo(2));
-        findViewById(R.id.btn_home_drives).setOnClickListener(v -> startActivity(new Intent(this, DrivesActivity.class)));
-        findViewById(R.id.btn_home_hud).setOnClickListener(v -> startActivity(new Intent(this, HudActivity.class)));
-        gRpm = findViewById(R.id.g_rpm);
-        gCoolant = findViewById(R.id.g_coolant);
-        gThrottle = findViewById(R.id.g_throttle);
-        gLoad = findViewById(R.id.g_load);
-        gVolt = findViewById(R.id.g_volt);
-        findViewById(R.id.tile_gauges).setOnClickListener(v -> pager.goTo(1));
-        findViewById(R.id.stats).setOnClickListener(v -> pager.goTo(1));
-        findViewById(R.id.btn_dtc).setOnClickListener(v -> readCodes());
-        fuel = new FuelPage(this, prefs);
-        TextView homeMileage = findViewById(R.id.home_mileage);
-        homeMileage.setOnClickListener(v -> pager.goTo(2)); // tap: the fill-up page
-        fuel.onChange = () -> setIfChanged(homeMileage, fuel.mileage());
-        connect = new ConnectControls(this);
-        findViewById(R.id.btn_screen_off).setOnClickListener(v -> ScreenOff.press(this));
-        findViewById(R.id.btn_settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        horizon.setSweep(270);
+        horizon.setTicks(false);
+        dock = findViewById(R.id.dock);
+        dock.setOnPick(this::pick);
+        pager = findViewById(R.id.pager);
+        pager.setOnPageChange(new PagerView.OnPageChange() {
+            @Override public void onPage(int page) {
+                if (!controlsOpen()) dock.select(page);
+                refreshPage(page);
+            }
+            @Override public void onDragStart() {
+                refreshPage(pager.page() - 1);
+                refreshPage(pager.page() + 1);
+            }
+        });
+        findViewById(R.id.speed_card).setOnClickListener(v -> pick(DockView.GAUGES));
+        aaTurn = findViewById(R.id.tile_aa_turn);
+        statLabels = new TextView[]{findViewById(R.id.stat_1_label), findViewById(R.id.stat_2_label), findViewById(R.id.stat_3_label)};
+        findViewById(R.id.stat_1).setOnClickListener(v -> pick(obdConnected ? DockView.GAUGES : DockView.DRIVES));
+        findViewById(R.id.stat_2).setOnClickListener(v -> pick(obdConnected ? DockView.GAUGES : DockView.DRIVES));
+        findViewById(R.id.stat_3).setOnClickListener(v -> { if (obdConnected) pick(DockView.GAUGES); else ServiceUi.show(this); });
+        fuelLog = new FuelLog(this);
+        homeMileage = findViewById(R.id.home_mileage);
+        homeMileage.setOnClickListener(v -> pick(DockView.FUEL)); // tap: the fill-up page
         findViewById(R.id.now_playing).setOnClickListener(v -> { if (!mediaAccess) openMediaAccessSettings(this); });
 
         findViewById(R.id.np_prev).setOnClickListener(v -> { if (controller != null) controller.getTransportControls().skipToPrevious(); });
@@ -156,6 +163,191 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         registerReceiver(wifiReceiver, new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION));
         requestRuntimePermissions();
         CrashGuard.recover(this, getIntent());
+        dock.select(DockView.HOME);
+        if (savedInstanceState != null) { // rebuilt, for example because day turned to night
+            int page = savedInstanceState.getInt(STATE_PAGE, 0);
+            if (page != 0) {
+                buildPage(page);
+                pager.setPage(page);
+                dock.select(page);
+            }
+            if (savedInstanceState.getBoolean(STATE_CONTROLS)) openControls();
+        }
+        handleOpen(getIntent());
+        ui.postDelayed(buildRest, 700);
+    }
+
+    // ---------------------------------------------------------------- pages and dock
+
+    private static final String STATE_PAGE = "page", STATE_CONTROLS = "controls";
+    private static final String EXTRA_OPEN = "open_dock_item";
+
+    /** Home is built first; the other pages follow once it is on screen, one at a time while nothing else is going on. */
+    private final Runnable buildRest = () -> android.os.Looper.myQueue().addIdleHandler(() -> {
+        if (isFinishing() || isDestroyed()) return false;
+        if (pager.isScrolling()) return true;
+        if (speedo == null) { buildPage(DockView.GAUGES); return true; }
+        if (fuel == null) buildPage(DockView.FUEL);
+        return false;
+    });
+
+    /** Opens a dock item from another screen of the app. */
+    static void open(Activity from, int item) {
+        from.startActivity(new Intent(from, MainActivity.class).putExtra(EXTRA_OPEN, item)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        from.finish();
+    }
+
+    private void handleOpen(Intent intent) {
+        if (intent == null || !intent.hasExtra(EXTRA_OPEN)) return;
+        int item = intent.getIntExtra(EXTRA_OPEN, DockView.HOME);
+        intent.removeExtra(EXTRA_OPEN); // once only, not again when the screen is rebuilt
+        pick(item);
+    }
+
+    private void pick(int item) {
+        if (item == DockView.DRIVES) { startActivity(new Intent(this, DrivesActivity.class)); return; }
+        if (item == DockView.HUD) { startActivity(new Intent(this, HudActivity.class)); return; }
+        if (item == DockView.CONTROLS) {
+            if (controlsOpen()) closeControls(); else openControls();
+            return;
+        }
+        boolean covered = controlsOpen();
+        buildPage(item);
+        if (covered) pager.setPage(item); else pager.goTo(item);
+        closeControls();
+        refreshPage(item);
+    }
+
+    /** Whether a page can be seen now; its neighbours can too while the pages are being dragged. */
+    private boolean showing(int page) {
+        return !controlsOpen() && (pager.page() == page || pager.isScrolling());
+    }
+
+    private void buildPage(int page) {
+        if (page == DockView.GAUGES && speedo == null) buildGauges();
+        if (page == DockView.FUEL && fuel == null) {
+            getLayoutInflater().inflate(R.layout.page_fuel, (android.view.ViewGroup) findViewById(R.id.page_fuel));
+            fuel = new FuelPage(this, prefs, fuelLog, this::showMileage);
+            fuelStale = true;
+        }
+    }
+
+    private void buildGauges() {
+        getLayoutInflater().inflate(R.layout.page_gauges, (android.view.ViewGroup) findViewById(R.id.page_gauges));
+        speedo = findViewById(R.id.g_speedo);
+        gRpm = findViewById(R.id.g_rpm);
+        gCoolant = findViewById(R.id.g_coolant);
+        gThrottle = findViewById(R.id.g_throttle);
+        gLoad = findViewById(R.id.g_load);
+        gVolt = findViewById(R.id.g_volt);
+        sTopDay = findViewById(R.id.s_top_day);
+        sTopMonth = findViewById(R.id.s_top_month);
+        sKmDay = findViewById(R.id.s_km_day);
+        sService = findViewById(R.id.s_service);
+        findViewById(R.id.btn_service).setOnClickListener(v -> ServiceUi.show(this));
+        findViewById(R.id.btn_dtc).setOnClickListener(v -> readCodes());
+        dtcIcon = findViewById(R.id.dtc_icon);
+        dtcLabel = findViewById(R.id.dtc_label);
+        applyGaugeUnits();
+    }
+
+    private void applyGaugeUnits() {
+        if (speedo == null) return;
+        if (prefs.mph()) speedo.setRange(160, 20, "mph"); else speedo.setRange(240, 20, "km/h");
+        if (prefs.fahrenheit()) gCoolant.setRange(100, 266, 221, "°F");
+        else gCoolant.setRange(40, 130, 105, "°C");
+    }
+
+    /** Brings a page up to date just before it is seen; hidden pages are left alone. */
+    private void refreshPage(int page) {
+        if (page < DockView.HOME || page > DockView.FUEL) return;
+        buildPage(page);
+        if (page == DockView.HOME) {
+            renderHome();
+            updateTripStats(true);
+            updateAaTile();
+        } else if (page == DockView.GAUGES) {
+            renderGauges();
+            updateDriveStats();
+            showDtcCount();
+            // The Service button reads "Service", or the job's name in amber when one is due or close.
+            String svc = ServiceUi.summary(this);
+            boolean urgent = svc.endsWith(" due") || svc.endsWith(" soon");
+            setIfChanged(sService, urgent ? svc : "Service");
+            sService.setTextColor(urgent ? ArcStyle.AMBER : GaugeView.color(this, R.color.text));
+        } else if (fuelStale) {
+            fuelStale = false;
+            fuel.refresh();
+        }
+    }
+
+    private void showMileage() {
+        String text = FuelPage.mileage(fuelLog, prefs.mph());
+        double left = FuelRange.km(this, fuelLog.stats().avgL100);
+        if (!Double.isNaN(left)) text += String.format(Locale.US, "  ·  %.0f %s left", prefs.dist(left), prefs.distUnit());
+        setIfChanged(homeMileage, text);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt(STATE_PAGE, pager.page());
+        out.putBoolean(STATE_CONTROLS, controlsOpen());
+    }
+
+    // ---------------------------------------------------------------- Controls panel
+
+    private boolean controlsOpen() { return controls != null && controls.getVisibility() == View.VISIBLE; }
+
+    private void openControls() {
+        if (controls == null) {
+            controls = ((android.view.ViewStub) findViewById(R.id.controls_stub)).inflate();
+            btnTheme = findViewById(R.id.btn_theme);
+            btnTheme.setOnClickListener(v -> showThemeDialog());
+            obdTile = findViewById(R.id.btn_obd);
+            obdTile.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            findViewById(R.id.btn_screen_off).setOnClickListener(v -> ScreenOff.press(this));
+            findViewById(R.id.btn_settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            connect = new ConnectControls(this);
+            setupSliders();
+        }
+        controls.setVisibility(View.VISIBLE);
+        dock.select(DockView.CONTROLS);
+        updateThemeButton();
+        showObdTile();
+        startControls();
+    }
+
+    private void closeControls() {
+        if (!controlsOpen()) return;
+        controls.setVisibility(View.GONE);
+        stopControls();
+        dock.select(pager.page());
+        refreshPage(pager.page());
+    }
+
+    /** The panel listens for Wi-Fi, Bluetooth and volume changes only while it is open and on screen. */
+    private void startControls() {
+        if (controlsLive || !controlsOpen()) return;
+        controlsLive = true;
+        connect.start();
+        registerReceiver(volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"));
+        syncSliders();
+    }
+
+    private void stopControls() {
+        if (!controlsLive) return;
+        controlsLive = false;
+        connect.stop();
+        try { unregisterReceiver(volumeReceiver); } catch (IllegalArgumentException ignored) { }
+    }
+
+    private boolean controlsLive;
+
+    private void showObdTile() {
+        if (obdTile == null) return;
+        obdTile.set(obdState == ObdManager.State.CONNECTED ? ControlTile.ACTIVE : ControlTile.OFF, obdMessage);
     }
 
     @Override
@@ -163,22 +355,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         super.onNewIntent(intent);
         setIntent(intent);
         CrashGuard.recover(this, intent);
-    }
-
-    /** The page indicator: a long teal bar for the page on screen, short dim bars for the others. */
-    private void showPageBar(int page) {
-        float d = getResources().getDisplayMetrics().density;
-        for (int i = 0; i < dots.length; i++) {
-            boolean on = i == page;
-            android.view.ViewGroup.LayoutParams lp = dots[i].getLayoutParams();
-            int w = Math.round((on ? 28 : 10) * d);
-            if (lp.width != w) {
-                lp.width = w;
-                dots[i].setLayoutParams(lp);
-            }
-            ((ImageView) dots[i]).setImageTintList(ColorStateList.valueOf(GaugeView.color(this, on ? R.color.accent : R.color.text)));
-            dots[i].setAlpha(on ? 1f : 0.3f);
-        }
+        handleOpen(intent);
     }
 
     private final BroadcastReceiver plugReceiver = new BroadcastReceiver() {
@@ -339,8 +516,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         plug.addAction(Intent.ACTION_POWER_DISCONNECTED);
         registerReceiver(plugReceiver, plug);
         applyKeepAwake();
-        registerReceiver(volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"));
-        syncSliders();
+        startControls();
         ObdService.sync(this);
         SwitchOverlayService.sync(this);
         DimService.sync(this);
@@ -349,29 +525,20 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         ObdManager.get().addListener(this);
         startGps();
         connectMedia();
-        statSpeedLabel.setText(prefs.speedUnit());
-        if (prefs.mph()) { speedo.setRange(160, 20, "mph"); horizon.setRange(100, 20); }
-        else { speedo.setRange(240, 20, "km/h"); horizon.setRange(160, 40); }
-        if (prefs.fahrenheit()) gCoolant.setRange(100, 266, 221, "°F");
-        else gCoolant.setRange(40, 130, 105, "°C");
-        fuel.refresh();
-        // The round Service button reads "Service", or the job's name in amber when one is due or close.
-        String svc = ServiceUi.summary(this);
-        boolean urgent = svc.endsWith(" due") || svc.endsWith(" soon");
-        setIfChanged(sService, urgent ? svc : "Service");
-        sService.setTextColor(urgent ? ArcStyle.AMBER : GaugeView.color(this, R.color.text_dim));
-        ServiceUi.remindIfDue(this);
-        connect.start();
+        if (prefs.mph()) horizon.setRange(100, 20); else horizon.setRange(160, 40);
+        applyGaugeUnits();
+        fuelStale = true; // the units may have changed in Settings
+        showMileage();
+        if (!controlsOpen()) refreshPage(pager.page());
+        if (!ServiceUi.remindIfDue(this)) DocUi.remindIfDue(this);
         ui.post(aaPoll);
-        render();
     }
 
     @Override
     protected void onStop() {
         ObdManager.get().removeListener(this);
-        connect.stop();
+        stopControls();
         try { unregisterReceiver(plugReceiver); } catch (IllegalArgumentException ignored) { }
-        try { unregisterReceiver(volumeReceiver); } catch (IllegalArgumentException ignored) { }
         ui.removeCallbacks(aaPoll);
         stopGps();
         disconnectMedia();
@@ -382,13 +549,15 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     @Override
     protected void onDestroy() {
         unregisterReceiver(wifiReceiver);
+        ui.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
-        // As a home screen the only "back" is from the gauges page to the first page.
-        if (pager.page() != 0) pager.goTo(0);
+        // As a home screen the only "back" is out of Controls, then to the first page.
+        if (controlsOpen()) closeControls();
+        else if (pager.page() != 0) pager.goTo(0);
     }
 
     @Override
@@ -426,6 +595,11 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     @Override
     public void onObdState(ObdManager.State state, String message) {
         obdConnected = state == ObdManager.State.CONNECTED;
+        obdState = state;
+        obdMessage = message == null ? "" : message;
+        checkDtcs();
+        updateTripStats(true);
+        showObdTile();
         showObdState(obdDot, obdStatus, state, message);
         render();
     }
@@ -442,39 +616,100 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         label.setText(message);
     }
 
+    /** New readings: only the pages that can be seen are redrawn. */
     private void render() {
-        // OBD speed is more accurate; use GPS until the adapter is connected (or if it reports none).
-        boolean fromObd = obdConnected && !Double.isNaN(lastObd.speedKmh);
-        double speed = fromObd ? lastObd.speedKmh : gpsSpeedKmh;
-        // Which source the speed comes from, so it is clear when the adapter's speed is missing.
-        String source = fromObd ? "OBD" : Double.isNaN(gpsSpeedKmh) ? "" : "GPS";
-        String unitLine = source.isEmpty() ? prefs.speedUnit() : prefs.speedUnit() + " · " + source;
-        speedo.setUnit(unitLine);
-        setIfChanged(statSpeedLabel, unitLine);
-        double shownSpeed = Double.isNaN(speed) ? speed : prefs.speed(speed);
-        statSpeed.setText(fmt(shownSpeed, 0));
-        speedo.setValue(shownSpeed);
-        horizon.setValue(shownSpeed);
-        // The engine readings show "--" until the OBD-II adapter is connected.
+        if (showing(DockView.HOME)) renderHome();
+        if (showing(DockView.GAUGES) && speedo != null) renderGauges();
+    }
+
+    private boolean speedFromObd() { return obdConnected && !Double.isNaN(lastObd.speedKmh); }
+
+    /** OBD speed is more accurate; GPS is used until the adapter is connected (or if it reports none). */
+    private double speedShown() {
+        double kmh = speedFromObd() ? lastObd.speedKmh : gpsSpeedKmh;
+        return Double.isNaN(kmh) ? kmh : prefs.speed(kmh);
+    }
+
+    /** The unit, with where the speed comes from, so it is clear when the adapter's speed is missing. */
+    private String unitLine() {
+        String source = speedFromObd() ? "OBD" : Double.isNaN(gpsSpeedKmh) ? "" : "GPS";
+        return source.isEmpty() ? prefs.speedUnit() : prefs.speedUnit() + " · " + source;
+    }
+
+    private void renderHome() {
+        double speed = speedShown();
+        setIfChanged(statSpeedLabel, unitLine());
+        setIfChanged(statSpeed, fmt(speed, 0));
+        horizon.setValue(speed);
+        if (!obdConnected) return; // the cards show today's drive instead, see updateTripStats
+        ObdData d = lastObd;
+        setIfChanged(statRpm, fmt(d.rpm, 0));
+        setIfChanged(statCoolant, Double.isNaN(d.coolantC) ? "--" : fmt(prefs.temp(d.coolantC), 0) + "°");
+        setIfChanged(statVolt, fmt(d.voltage, 1));
+    }
+
+    private long serviceAt;
+
+    /** The three small cards: engine readings with the adapter, else today's distance, time on the move and next service. */
+    private void updateTripStats(boolean now) {
+        int text = GaugeView.color(this, R.color.text);
+        if (obdConnected) {
+            setIfChanged(statLabels[0], "rpm");
+            setIfChanged(statLabels[1], "coolant");
+            setIfChanged(statLabels[2], "volts");
+            statVolt.setTextColor(text);
+            serviceAt = 0;
+            return;
+        }
+        DriveLog.Day today = DriveLog.get(this).today(System.currentTimeMillis());
+        long min = today == null ? 0 : Math.round(today.movingSec / 60);
+        setIfChanged(statRpm, String.format(Locale.US, "%.1f %s", prefs.dist(today == null ? 0 : today.km), prefs.distUnit()));
+        setIfChanged(statLabels[0], "today");
+        setIfChanged(statCoolant, min < 60 ? min + " min" : String.format(Locale.US, "%d:%02d h", min / 60, min % 60));
+        setIfChanged(statLabels[1], "driving");
+        long t = android.os.SystemClock.elapsedRealtime();
+        if (!now && serviceAt != 0 && t - serviceAt < 10_000) return; // reads the stored lists, so not at every tick
+        serviceAt = t;
+        showMileage(); // the range shrinks as the car drives
+        String[] next = ServiceUi.next(this, prefs);
+        setIfChanged(statVolt, next[0]);
+        setIfChanged(statLabels[2], next[1]);
+        statVolt.setTextColor(next.length > 2 ? ArcStyle.AMBER : text);
+    }
+
+    private void renderGauges() {
+        speedo.setUnit(unitLine());
+        speedo.setValue(speedShown());
         ObdData d = obdConnected ? lastObd : new ObdData();
         gRpm.setValue(d.rpm);
         gCoolant.setValue(Double.isNaN(d.coolantC) ? d.coolantC : prefs.temp(d.coolantC));
         gThrottle.setValue(d.throttlePct);
         gLoad.setValue(d.loadPct);
         gVolt.setValue(d.voltage);
-        if (!obdConnected) {
-            statRpm.setText("--");
-            statCoolant.setText("--");
-            statVolt.setText("--");
-            return;
-        }
-        statRpm.setText(fmt(lastObd.rpm, 0));
-        statCoolant.setText(Double.isNaN(lastObd.coolantC) ? "--"
-                : fmt(prefs.temp(lastObd.coolantC), 0) + prefs.tempUnit());
-        statVolt.setText(Double.isNaN(lastObd.voltage) ? "--" : fmt(lastObd.voltage, 1) + "V");
     }
 
     // ---------------------------------------------------------------- fault codes
+
+    /** Asks once per connection, so the button can say whether there is anything to look at. */
+    private void checkDtcs() {
+        if (!obdConnected) { dtcAsked = false; return; }
+        if (dtcAsked) return;
+        dtcAsked = true;
+        ObdManager.get().readDtcs((codes, message) -> gotDtcs(codes));
+    }
+
+    private void gotDtcs(List<String> codes) {
+        dtcCount = codes == null ? -1 : codes.size();
+        showDtcCount();
+    }
+
+    /** Grey until there is a fault, red with the number of codes when there is one. */
+    private void showDtcCount() {
+        if (dtcIcon == null) return;
+        dtcIcon.setImageTintList(ColorStateList.valueOf(GaugeView.color(this, dtcCount > 0 ? R.color.warn : R.color.text_dim)));
+        setIfChanged(dtcLabel, dtcCount > 0 ? dtcCount + (dtcCount == 1 ? " fault code" : " fault codes")
+                : dtcCount == 0 ? "No faults" : "Fault codes");
+    }
 
     private void readCodes() {
         AlertDialog progress = new AlertDialog.Builder(this)
@@ -483,6 +718,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
                 .show();
         ObdManager.get().readDtcs((codes, message) -> {
             progress.dismiss();
+            if (codes != null) gotDtcs(codes); // a failed read says nothing new about faults
             if (isFinishing()) return;
             if (codes == null) {
                 new AlertDialog.Builder(this).setTitle("Couldn't read codes").setMessage(message)
@@ -515,6 +751,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     }
 
     private void showClearResult(List<String> codes, String message) {
+        if (codes != null) gotDtcs(codes); // cleared: an empty list
         if (isFinishing()) return;
         new AlertDialog.Builder(this).setTitle("Fault codes").setMessage(message)
                 .setPositiveButton("OK", null).show();
@@ -621,8 +858,8 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         // The embedded head unit's idle session reads "Android Auto / Connected"; that is not a track.
         if (md != null && "Android Auto".equals(md.getString(MediaMetadata.METADATA_KEY_TITLE))) md = null;
         if (!mediaAccess) {
-            npTitle.setText("Tap to show music here");
-            npArtist.setText("Allow CarDash now-playing access");
+            npTitle.setText("Show music here");
+            npArtist.setText("Tap to allow access");
         } else if (md == null) {
             npTitle.setText("Nothing playing");
             npArtist.setText("");
@@ -637,7 +874,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
             npArt.setPadding(0, 0, 0, 0); // album art fills the square
             npArt.setImageBitmap(art);
         } else {
-            int pad = Math.round(10 * getResources().getDisplayMetrics().density);
+            int pad = Math.round(24 * getResources().getDisplayMetrics().density);
             npArt.setPadding(pad, pad, pad, pad); // a small note in the middle of the square
             npArt.setImageResource(R.drawable.ic_music);
             npArt.setImageTintList(ColorStateList.valueOf(GaugeView.color(this, R.color.text_dim)));
@@ -671,10 +908,10 @@ public class MainActivity extends Activity implements ObdManager.Listener {
 
     /** Sun by day, moon at night; teal when the theme was chosen by hand instead of following the clock. */
     private void updateThemeButton() {
-        boolean manual = !ThemeMode.AUTO.equals(ThemeMode.mode(this));
-        btnTheme.setImageResource(appliedNight ? R.drawable.ic_moon : R.drawable.ic_sun);
-        btnTheme.setImageTintList(android.content.res.ColorStateList.valueOf(
-                GaugeView.color(this, manual ? R.color.accent : R.color.text_dim)));
+        String mode = ThemeMode.mode(this);
+        btnTheme.setIcon(appliedNight ? R.drawable.ic_moon : R.drawable.ic_sun);
+        btnTheme.set(ThemeMode.AUTO.equals(mode) ? ControlTile.ON : ControlTile.ACTIVE,
+                ThemeMode.AUTO.equals(mode) ? "Automatic" : ThemeMode.DAY.equals(mode) ? "Day" : "Night");
     }
 
     private void showThemeDialog() {
@@ -700,6 +937,7 @@ public class MainActivity extends Activity implements ObdManager.Listener {
     }
 
     private void updateDriveStats() {
+        if (sTopDay == null) return;
         DriveLog log = DriveLog.get(this);
         java.util.Calendar now = java.util.Calendar.getInstance();
         DriveLog.Day today = log.today(now.getTimeInMillis());
@@ -709,18 +947,37 @@ public class MainActivity extends Activity implements ObdManager.Listener {
         setIfChanged(sTopDay, topDay > 0 ? String.format(java.util.Locale.getDefault(), "%.0f %s", prefs.speed(topDay), prefs.speedUnit()) : "--");
         setIfChanged(sTopMonth, topMonth > 0 ? String.format(java.util.Locale.getDefault(), "%.0f %s", prefs.speed(topMonth), prefs.speedUnit()) : "--");
         setIfChanged(sKmDay, String.format(java.util.Locale.getDefault(), "%.1f %s", prefs.dist(kmDay), prefs.distUnit()));
-        setIfChanged(sKmDayLabel, "Driven today");
     }
 
-    /** Outlines the Android Auto tile in teal while a phone is connected. */
+    /** The Android Auto card: solid teal while a phone is connected, with the next turn while it navigates. */
     private void updateAaTile() {
         boolean on = com.andrerinas.openheadunit.host.HostBridge.isConnected(this);
+        com.andrerinas.openheadunit.host.NextTurn t = on ? com.andrerinas.openheadunit.host.HostBridge.nextTurn() : null;
+        boolean turn = TurnView.known(t);
+        String title = "Android Auto", status = on ? "Connected, tap to open" : "No phone connected";
+        if (turn) {
+            String far = TurnView.distance(t.meters, prefs.mph());
+            title = !far.isEmpty() ? far : !t.road.isEmpty() ? t.road : "Navigating";
+            status = far.isEmpty() || t.road.isEmpty() ? "Tap for the map" : t.road;
+            aaTurn.set(t);
+        }
+        boolean arrow = turn && t.kind != com.andrerinas.openheadunit.host.NextTurn.Kind.UNKNOWN;
+        aaTurn.setVisibility(arrow ? View.VISIBLE : View.GONE);
+        aaIcon.setVisibility(arrow ? View.GONE : View.VISIBLE);
+        setIfChanged(aaTitle, title);
+        setIfChanged(aaStatus, status);
         if (aaShown != null && aaShown == on) return;
         aaShown = on;
-        aaIcon.setBackgroundResource(on ? R.drawable.circle_bg_active : R.drawable.circle_bg);
-        aaIcon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                GaugeView.color(this, on ? R.color.accent : R.color.text)));
-        if (aaStatus != null) aaStatus.setVisibility(on ? View.VISIBLE : View.GONE);
+        int fg = GaugeView.color(this, on ? R.color.on_accent : R.color.text);
+        int dim = GaugeView.color(this, on ? R.color.on_accent : R.color.text_dim);
+        aaTile.setBackgroundResource(on ? R.drawable.tile_accent : R.drawable.tile_bg);
+        aaIcon.setImageTintList(ColorStateList.valueOf(on ? fg : GaugeView.color(this, R.color.accent)));
+        aaTurn.setColor(fg);
+        aaTitle.setTextColor(fg);
+        aaStatus.setTextColor(dim);
+        aaArrow.setImageTintList(ColorStateList.valueOf(dim));
+        phoneDot.setColorFilter(GaugeView.color(this, on ? R.color.ok : R.color.text_dim));
+        phoneStatus.setText(on ? "Phone" : "No phone");
     }
 
     private void openAndroidAuto() {

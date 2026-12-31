@@ -16,7 +16,7 @@ public class DrivesActivity extends Activity {
     private CalendarGridView grid;
     private TextView month, date, km, kmUnit, top, time, avg, monthKm, monthDays, monthTop, empty, fuel, monthFuel;
     private FuelLog.Stats fuelStats;
-    private int year, month0;
+    private int year, month0, selected = -1;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -43,9 +43,21 @@ public class DrivesActivity extends Activity {
         empty = findViewById(R.id.d_empty);
         fuel = findViewById(R.id.d_fuel);
         monthFuel = findViewById(R.id.d_month_fuel);
+        findViewById(R.id.d_trips).setOnClickListener(v -> {
+            if (selected < 1) TripsUi.show(this, null, "Latest trips");
+            else TripsUi.show(this, DriveLog.key(year, month0, selected), "Trips on " + date.getText());
+        });
+        findViewById(R.id.d_find).setOnClickListener(v -> TripsUi.showParked(this));
+        findViewById(R.id.d_chart).setOnClickListener(v -> showChart());
         findViewById(R.id.d_export).setOnClickListener(v -> exportCsv());
 
-        findViewById(R.id.d_back).setOnClickListener(v -> finish());
+        DockView dock = findViewById(R.id.dock);
+        dock.select(DockView.DRIVES);
+        dock.setOnPick(item -> {
+            if (item == DockView.DRIVES) return;
+            if (item == DockView.HUD) startActivity(new android.content.Intent(this, HudActivity.class));
+            else MainActivity.open(this, item);
+        });
         findViewById(R.id.d_prev).setOnClickListener(v -> shift(-1));
         findViewById(R.id.d_next).setOnClickListener(v -> shift(1));
         grid.setOnDay(this::showDay);
@@ -90,6 +102,7 @@ public class DrivesActivity extends Activity {
         monthTop.setText(speed(log.monthTop(y, m0)));
         monthFuel.setText(fuelFor(log.monthKm(y, m0)));
         empty.setVisibility(log.isEmpty() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.d_month_card).setVisibility(log.isEmpty() ? View.GONE : View.VISIBLE);
 
         Calendar now = Calendar.getInstance();
         if (now.get(Calendar.YEAR) == y && now.get(Calendar.MONTH) == m0) showDay(now.get(Calendar.DAY_OF_MONTH));
@@ -98,6 +111,7 @@ public class DrivesActivity extends Activity {
 
     private void showDay(int d) {
         grid.setSelected(d);
+        selected = d;
         if (d < 1) {
             date.setText(month.getText());
             km.setText("--");
@@ -125,12 +139,41 @@ public class DrivesActivity extends Activity {
      * with its cost at the average price paid. "--" until the log has enough fill-ups.
      */
     private String fuelFor(double km) {
-        if (fuelStats == null || Double.isNaN(fuelStats.avgL100) || km <= 0.05) return "--";
-        double litres = km * fuelStats.avgL100 / 100.0;
-        String vol = prefs.mph() ? String.format(Locale.getDefault(), "%.1f gal", litres * 0.264172)
-                : String.format(Locale.getDefault(), "%.1f L", litres);
-        if (Double.isNaN(fuelStats.avgPricePerLitre)) return vol;
-        return vol + "  ·  " + FuelPage.money(litres * fuelStats.avgPricePerLitre);
+        String s = TripsUi.fuelFor(fuelStats, prefs, km);
+        return s == null ? "--" : s;
+    }
+
+    private static final int CHART_MONTHS = 6;
+
+    /** The six months up to the one on screen. */
+    private void showChart() {
+        String[] names = new String[CHART_MONTHS];
+        double[][] v = new double[2][CHART_MONTHS];
+        String[][] l = new String[2][CHART_MONTHS];
+        java.util.List<FuelLog.Entry> fills = new FuelLog(this).entries();
+        Calendar f = Calendar.getInstance();
+        for (int i = 0; i < CHART_MONTHS; i++) {
+            Calendar c = Calendar.getInstance();
+            c.set(year, month0, 1);
+            c.add(Calendar.MONTH, i - CHART_MONTHS + 1);
+            int y = c.get(Calendar.YEAR), m = c.get(Calendar.MONTH);
+            names[i] = new SimpleDateFormat("MMM", Locale.getDefault()).format(c.getTime());
+            v[0][i] = prefs.dist(log.monthKm(y, m));
+            l[0][i] = String.format(Locale.US, "%,.0f", v[0][i]);
+            for (FuelLog.Entry e : fills) {
+                f.setTimeInMillis(e.time);
+                if (f.get(Calendar.YEAR) == y && f.get(Calendar.MONTH) == m) v[1][i] += e.cost;
+            }
+            l[1][i] = String.format(Locale.US, "%,.0f", v[1][i]);
+        }
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        int p = Math.round(24 * d);
+        box.setPadding(p, p / 2, p, 0);
+        box.addView(new MonthChartView(this, new String[]{"Distance (" + prefs.distUnit() + ")", "Fuel bought (\u20B9)"}, names, v, l),
+                new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, Math.round(350 * d)));
+        new android.app.AlertDialog.Builder(this, ThemeMode.dialogTheme(this))
+                .setTitle("Last 6 months").setView(box).setPositiveButton("Close", null).show();
     }
 
     private void exportCsv() {
@@ -138,7 +181,7 @@ public class DrivesActivity extends Activity {
             java.io.File dir = Backup.exportCsv(this);
             new android.app.AlertDialog.Builder(this, ThemeMode.dialogTheme(this))
                     .setTitle("Exported")
-                    .setMessage("drives.csv and fuel.csv are in " + dir.getPath()
+                    .setMessage("drives.csv, trips.csv and fuel.csv are in " + dir.getPath()
                             + ".\n\nConnect the tablet to a computer to copy them; they open in any spreadsheet app.")
                     .setPositiveButton("OK", null)
                     .show();

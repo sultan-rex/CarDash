@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Talks to a Bluetooth ELM327 OBD-II adapter on a background thread and
@@ -28,7 +29,32 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class ObdManager {
     private static final String TAG = "ObdManager";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
-    private static final long RETRY_DELAY_MS = 5000;
+    /** The wait after a failed search doubles from the first to the second of these. */
+    private static final long RETRY_MIN_MS = 5_000;
+    private static final long RETRY_MAX_MS = 40_000;
+
+    /**
+     * Bluetooth and Wi-Fi share one radio on the tablet. Searching for an adapter that is not there
+     * stalls a wireless Android Auto session until it times out (15 s without data); even a search cut
+     * to 6 s did. So there is no searching while a phone is connected, nor for this long after it
+     * drops, because the search also blocks the Bluetooth call that brings the phone back.
+     */
+    private static final long AFTER_PHONE_MS = 45_000;
+    /**
+     * Android Auto calling a phone also gets the radio to itself, but only this long at a time: with no
+     * phone around it calls for ever, and the adapter must still be found then.
+     */
+    private static final long CALLING_MAX_MS = 120_000;
+
+    interface PhoneCheck {
+        boolean connected();
+        boolean calling();
+    }
+
+    private static final PhoneCheck NO_PHONE = new PhoneCheck() {
+        @Override public boolean connected() { return false; }
+        @Override public boolean calling() { return false; }
+    };
 
     public enum State { DISCONNECTED, CONNECTING, CONNECTED }
 
@@ -55,6 +81,10 @@ public final class ObdManager {
     private volatile Thread worker;
     private volatile boolean running;
     private volatile BluetoothSocket socket;
+    private volatile String address;
+    private volatile PhoneCheck phone = NO_PHONE;
+    /** This search follows a full wait for a calling Android Auto, so calling no longer ends it. */
+    private volatile boolean ourTurn;
 
     private ObdManager() {}
 
@@ -70,8 +100,13 @@ public final class ObdManager {
 
     public void removeListener(Listener l) { listeners.remove(l); }
 
-    public synchronized void start(String address) {
+    /** Does nothing when already working with this adapter, so a connection or a wait is not restarted. */
+    public synchronized void start(String address, PhoneCheck phone) {
+        this.phone = phone;
+        Thread w = worker;
+        if (running && w != null && w.isAlive() && address != null && address.equals(this.address)) return;
         stop();
+        this.address = address;
         running = true;
         Thread t = new Thread(() -> runAdapter(address), "obd");
         worker = t;
@@ -106,6 +141,7 @@ public final class ObdManager {
 
     private void runAdapter(String address) {
         BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+        long retry = RETRY_MIN_MS;
         while (alive()) {
             if (bt == null) {
                 setState(State.DISCONNECTED, "No Bluetooth");
@@ -117,43 +153,94 @@ public final class ObdManager {
                 if (!sleep(3000)) return;
                 continue;
             }
+            if (!waitForAndroidAuto()) return;
             try {
                 setState(State.CONNECTING, "Connecting…");
                 BluetoothDevice dev = bt.getRemoteDevice(address);
                 bt.cancelDiscovery();
-                socket = connect(dev);
-                Elm elm = new Elm(socket.getInputStream(), socket.getOutputStream());
+                BluetoothSocket s = connect(dev);
+                retry = RETRY_MIN_MS;
+                Elm elm = new Elm(s.getInputStream(), s.getOutputStream());
                 initAdapter(elm);
                 setState(State.CONNECTED, "Connected");
                 pollLoop(elm);
             } catch (IOException | SecurityException e) {
                 Log.w(TAG, "OBD connection failed", e);
+                if (!alive()) return; // stopped: the socket may already belong to a newer search
                 closeSocket();
                 synchronized (this) { clear(data); }
                 publish();
-                if (!alive()) return;
                 setState(State.DISCONNECTED, "Adapter not found, retrying");
-                if (!sleep(RETRY_DELAY_MS)) return;
+                if (mustYield()) continue; // cut short for Android Auto, so not a failed search
+                if (!sleep(retry)) return;
+                retry = Math.min(retry * 2, RETRY_MAX_MS);
             }
         }
     }
 
-    private static BluetoothSocket connect(BluetoothDevice dev) throws IOException {
-        try {
-            BluetoothSocket s = dev.createRfcommSocketToServiceRecord(SPP_UUID);
-            s.connect();
-            return s;
-        } catch (IOException first) {
-            // Many cheap ELM327 clones only accept a raw connection on channel 1.
-            try {
-                Method m = dev.getClass().getMethod("createRfcommSocket", int.class);
-                BluetoothSocket s = (BluetoothSocket) m.invoke(dev, 1);
-                s.connect();
-                return s;
-            } catch (Exception e) {
-                throw first;
-            }
+    /** Returns at once when Android Auto is idle. False when the search has been stopped meanwhile. */
+    private boolean waitForAndroidAuto() {
+        ourTurn = false;
+        if (!phone.connected() && !phone.calling()) return alive();
+        setState(State.DISCONNECTED, "Paused for Android Auto");
+        long now = SystemClock.elapsedRealtime();
+        long busyAt = now, connectedAt = now;
+        while (now - busyAt < AFTER_PHONE_MS && now - connectedAt < CALLING_MAX_MS) {
+            if (!sleep(250)) return false;
+            now = SystemClock.elapsedRealtime();
+            if (phone.connected()) busyAt = connectedAt = now;
+            else if (phone.calling()) busyAt = now;
         }
+        ourTurn = now - connectedAt >= CALLING_MAX_MS;
+        return true;
+    }
+
+    private boolean mustYield() { return phone.connected() || (phone.calling() && !ourTurn); }
+
+    /** Opens {@link #socket}, giving up as soon as Android Auto needs the radio. */
+    private BluetoothSocket connect(BluetoothDevice dev) throws IOException {
+        AtomicBoolean done = new AtomicBoolean();
+        Thread guard = new Thread(() -> {
+            while (!done.get()) {
+                if (mustYield()) {
+                    BluetoothSocket s = socket;
+                    if (!done.get() && s != null) try { s.close(); } catch (IOException ignored) {}
+                }
+                SystemClock.sleep(250);
+            }
+        }, "obd-guard");
+        guard.setDaemon(true);
+        guard.start();
+        try {
+            try {
+                return open(dev.createRfcommSocketToServiceRecord(SPP_UUID));
+            } catch (IOException first) {
+                if (!alive() || mustYield()) throw first;
+                // Many cheap ELM327 clones only accept a raw connection on channel 1.
+                closeSocket();
+                try {
+                    Method m = dev.getClass().getMethod("createRfcommSocket", int.class);
+                    return open((BluetoothSocket) m.invoke(dev, 1));
+                } catch (Exception e) {
+                    throw first;
+                }
+            }
+        } finally {
+            done.set(true);
+        }
+    }
+
+    /** Known as {@link #socket} before it connects, so that stopping also ends a search in progress. */
+    private BluetoothSocket open(BluetoothSocket s) throws IOException {
+        synchronized (this) {
+            if (!alive()) {
+                s.close();
+                throw new IOException("stopped");
+            }
+            socket = s;
+        }
+        s.connect();
+        return s;
     }
 
     private void initAdapter(Elm elm) throws IOException {

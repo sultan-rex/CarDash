@@ -33,9 +33,19 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
 
     private var startedActivityCount = 0
 
-    private val component: AppComponent by lazy {
-        AppComponent(this)
+    // Built on first use. Registering the executor here means every caller gets it ready to use,
+    // whichever part of the app (a screen, or a Bluetooth, USB or boot receiver) asks first.
+    private val lazyComponent = lazy {
+        AppComponent(this).also {
+            it.suExecutor.register()
+            com.andrerinas.openheadunit.host.HostBridge.watch(it.commManager)
+        }
     }
+    private val component: AppComponent by lazyComponent
+
+    /** The component if something has already needed it, else null; never builds it. */
+    val componentIfReady: AppComponent?
+        get() = if (lazyComponent.isInitialized()) lazyComponent.value else null
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
@@ -132,8 +142,9 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
         if (unlockedInitDone) return
         unlockedInitDone = true
 
-        // Root support
-        component.suExecutor.register()
+        // The object graph (decoders, connection manager) is slow to build, so the first screen is
+        // drawn before it. Anything that needs it sooner builds it on the spot.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ component }, WARM_UP_DELAY_MS)
         if (Build.VERSION.SDK_INT >= 26)
             com.andrerinas.openheadunit.connection.wifi.scan.WifiScanControl.initialize(this)
 
@@ -210,6 +221,8 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
         init {
             AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
         }
+
+        private const val WARM_UP_DELAY_MS = 1500L
 
         const val defaultChannel = "headunit_service_v2"
         const val bootStartChannel = "headunit_boot_start"

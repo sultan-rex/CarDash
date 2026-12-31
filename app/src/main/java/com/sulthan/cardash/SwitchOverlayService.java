@@ -42,7 +42,8 @@ public class SwitchOverlayService extends Service {
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             update();
-            ui.postDelayed(this, 700);
+            // Quick while the button is up (it follows which screen is in front), slow while no phone is there.
+            ui.postDelayed(this, button != null ? 700 : 2000);
         }
     };
 
@@ -84,7 +85,7 @@ public class SwitchOverlayService extends Service {
     private void update() {
         boolean enabled = prefs.getBoolean(PREF_ENABLED, true);
         if (!enabled) { stopSelf(); return; }
-        boolean show = canDraw() && HostBridge.isConnected(this);
+        boolean show = canDraw() && HostBridge.isConnected(this) && !HudActivity.isShowing();
         if (!show) { remove(); return; }
         if (button == null) add();
         else keepDocked();

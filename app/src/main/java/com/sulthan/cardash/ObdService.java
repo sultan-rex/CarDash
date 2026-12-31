@@ -11,6 +11,8 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 
+import com.andrerinas.openheadunit.host.HostBridge;
+
 /** Keeps the OBD connection alive while other apps (Android Auto, maps) are in front. */
 public class ObdService extends Service {
     private static final String CHANNEL = "obd";
@@ -35,7 +37,12 @@ public class ObdService extends Service {
             return START_NOT_STICKY;
         }
         startInForeground();
-        ObdManager.get().start(prefs.obdDevice());
+        Context app = getApplicationContext();
+        ObdManager.get().start(prefs.obdDevice(),
+                new ObdManager.PhoneCheck() {
+                    @Override public boolean connected() { return HostBridge.isConnected(app); }
+                    @Override public boolean calling() { return HostBridge.isCallingPhone(); }
+                });
         return START_STICKY;
     }
 

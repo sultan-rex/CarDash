@@ -50,8 +50,6 @@ final class ThemeMode {
         return base.createConfigurationContext(conf);
     }
 
-    /** Dialog theme to match: dark at night, light by day. */
-    static int dialogTheme(Context ctx) {
-        return night(ctx) ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert;
-    }
+    /** The pop-up theme; [ctx] must be an activity wrapped by [wrap], which picks the day or night version. */
+    static int dialogTheme(Context ctx) { return R.style.CdDialog; }
 }

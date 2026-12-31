@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.aap
 import android.content.Context
 import com.andrerinas.openheadunit.aap.protocol.Channel
 import com.andrerinas.openheadunit.aap.protocol.proto.NavigationStatus
+import com.andrerinas.openheadunit.host.NextTurn
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 
@@ -20,9 +21,16 @@ internal class AapNavigation(
     // Written on the reader, read by the serial presentation executor at retirement. A pending
     // update counts too: close cancels its debounce, but external displays still need a clear.
     @Volatile private var hasNavigationBroadcast = false
+    init { navigating = false; nextTurn = null } // a new session starts without a route
+
     fun process(message: AapMessage): Boolean {
         if (message.channel != Channel.ID_NAV) return false
+        val handled = read(message)
+        nextTurn = NextTurn.from(snapshot)
+        return handled
+    }
 
+    private fun read(message: AapMessage): Boolean {
         return when (message.type) {
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_START_VALUE -> {
                 AppLog.d("Nav: Instrument cluster start")
@@ -32,6 +40,7 @@ internal class AapNavigation(
             }
             NavigationStatus.MsgType.INSTRUMENT_CLUSTER_STOP_VALUE -> {
                 AppLog.d("Nav: Instrument cluster stop")
+                navigating = false
                 clearAccumulatedData()
                 scheduleDebouncedBroadcast(NAV_EVENT_TYPE_STOP)
                 scheduleNotificationCancel()
@@ -41,6 +50,8 @@ internal class AapNavigation(
                 try {
                     val status = message.parse(NavigationStatus.NavigationClusterStatus.newBuilder()).build()
                     AppLog.d("Nav: Navigation status=${status.status}")
+                    navigating = status.status == NavigationStatus.NavigationClusterStatus.NavigationStatusEnum.ACTIVE ||
+                        status.status == NavigationStatus.NavigationClusterStatus.NavigationStatusEnum.REROUTING
                     updateClusterStatus(status)
                     scheduleDebouncedBroadcast(NAV_EVENT_TYPE_STATUS)
                     true
@@ -170,6 +181,8 @@ internal class AapNavigation(
 
     /** Called once on the serial presentation executor after pending updates are cancelled. */
     fun close() {
+        navigating = false
+        nextTurn = null
         try {
             if (hasNavigationBroadcast) {
                 // A STOP inside the debounce window must survive disconnect. Use an empty owned
@@ -188,6 +201,10 @@ internal class AapNavigation(
     }
 
     companion object {
+        /** Route guidance is running on the phone. Read by HostBridge. */
+        @Volatile internal var navigating = false
+        @Volatile internal var nextTurn: NextTurn? = null
+
         private const val BROADCAST_DEBOUNCE_MS = 1000L
         private const val NAV_EVENT_TYPE_TURN = 0
         private const val NAV_EVENT_TYPE_START = 1

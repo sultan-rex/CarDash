@@ -39,7 +39,13 @@ public final class FuelLog {
         public double avgPricePerLitre = Double.NaN;
         public double avgKmPerFill = Double.NaN;
         public double monthCost;
+        /** No two full tanks to measure between, so avgL100 comes from all fill-ups together. */
+        public boolean estimated;
     }
+
+    /** An estimate needs this much, so that how full the tank was at either end matters little. */
+    private static final int ESTIMATE_FILLS = 3;
+    private static final double ESTIMATE_KM = 200;
 
     private static final String KEY = "fuel_log";
     private final SharedPreferences sp;
@@ -166,9 +172,17 @@ public final class FuelLog {
         s.totalKm = last.odoKm - first.odoKm;
         if (s.totalKm > 0) {
             // Fuel bought after the first entry is what the distance since then used.
-            double cost = 0;
-            for (int i = 1; i < entries.size(); i++) cost += entries.get(i).cost;
+            double cost = 0, litres = 0;
+            for (int i = 1; i < entries.size(); i++) {
+                cost += entries.get(i).cost;
+                litres += entries.get(i).litres;
+            }
             s.costPerKm = cost / s.totalKm;
+            if (Double.isNaN(s.avgL100) && entries.size() >= ESTIMATE_FILLS && s.totalKm >= ESTIMATE_KM) {
+                s.estimated = true;
+                s.avgL100 = litres / s.totalKm * 100;
+                s.avgKmPerFill = s.totalKm / (entries.size() - 1);
+            }
         }
         if (s.totalLitres > 0) s.avgPricePerLitre = s.totalCost / s.totalLitres;
 

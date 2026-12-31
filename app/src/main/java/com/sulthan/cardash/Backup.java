@@ -49,6 +49,7 @@ final class Backup {
     /** Writes the backup file and returns it. */
     static File export(Context ctx) throws IOException, JSONException {
         DriveLog.get(ctx).flush();
+        TripsUi.log(ctx).flush();
         JSONObject root = new JSONObject();
         root.put("format", FORMAT);
         root.put("saved", System.currentTimeMillis());
@@ -115,7 +116,8 @@ final class Backup {
     private static boolean transientKey(String k) {
         // Not "saver_minutes": that is the user's battery saver setting and must travel.
         return k.equals("saver_active") || k.equals("saver_wifi_was_on") || k.equals("saver_bt_was_on")
-                || k.equals("crash_times") || k.equals("service_reminded_day");
+                || k.equals("crash_times") || k.equals(TripsUi.PREF_PARKED) || k.equals(DocUi.PREF_DAY) || k.equals("service_reminded_day")
+                || k.equals(QuietMode.PREF_SCAN_WAS);
     }
 
     /** Writes drives.csv and fuel.csv; returns the folder. */
@@ -127,6 +129,16 @@ final class Backup {
                     day.date, day.km, day.topKmh, day.movingSec / 60.0, day.avgKmh()));
         }
         write(new File(folder(), "drives.csv"), d.toString());
+
+        SimpleDateFormat time = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+        StringBuilder t = new StringBuilder("start,end,km,top_kmh,moving_minutes,avg_kmh\n");
+        List<TripLog.Trip> trips = TripsUi.log(ctx).list(null);
+        for (int i = trips.size() - 1; i >= 0; i--) { // oldest first
+            TripLog.Trip p = trips.get(i);
+            t.append(String.format(Locale.US, "%s,%s,%.2f,%.0f,%.0f,%.1f\n", time.format(new Date(p.start)),
+                    time.format(new Date(p.end)), p.km, p.topKmh, p.movingSec / 60.0, p.avgKmh()));
+        }
+        write(new File(folder(), "trips.csv"), t.toString());
 
         StringBuilder f = new StringBuilder("date,odometer_km,litres,cost,full_tank,l_per_100km\n");
         List<FuelLog.Entry> fills = new FuelLog(ctx).entries();

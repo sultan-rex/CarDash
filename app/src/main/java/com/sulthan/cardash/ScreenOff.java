@@ -48,8 +48,7 @@ final class ScreenOff {
             return;
         }
         if (adminActive(act)) {
-            DevicePolicyManager dpm = (DevicePolicyManager) act.getSystemService(Context.DEVICE_POLICY_SERVICE);
-            dpm.lockNow();
+            lock(act);
             return;
         }
         // Not allowed yet: ask once, and black the screen out meanwhile.
@@ -58,6 +57,13 @@ final class ScreenOff {
                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin(act))
                 .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                         "Lets the on-screen power button switch the screen off. CarDash uses nothing else."));
+    }
+
+    /** Switches the screen off for real; needs {@link #adminActive}. A double tap or the charger wakes it. */
+    static void lock(Context ctx) {
+        DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+        DoubleTapWake.apply(ctx);
+        dpm.lockNow();
     }
 
     /** A black layer over everything with the backlight at its lowest; a tap removes it. */

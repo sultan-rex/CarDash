@@ -4,18 +4,24 @@ A car dashboard for an old Android tablet (built for the Lenovo Tab 3 TB3-710I, 
 OBD-II gauges, a fuel log, and Android Auto built in as a single app.
 
 CarDash has a **day theme** (light) and a **night theme** (dark). By default it follows the clock: night from 7 pm until
-6 am, day the rest of the time, switching by itself even while the app is open. The sun/moon icon in the top bar shows
-which is showing (grey = following the clock, teal = chosen by hand); tap it to pick **Automatic**, **Day** or **Night**.
+6 am, day the rest of the time, switching by itself even while the app is open. The **Theme** button on the
+Controls panel shows which is chosen; tap it to pick **Automatic**, **Day** or **Night**.
 The same choice is in Settings -> Look. (The Android Auto screen itself keeps its own day/night setting.)
 
-The home screen has three pages you swipe between:
+A dock along the bottom opens **Home**, **Gauges**, **Fuel**, **Drives**, **HUD** and **Controls**. You can also swipe between the
+first three:
 
-1. **Home:** clock, now playing, the Android Auto and Gauges tiles, vertical brightness and volume sliders down the right edge, and a row of engine readouts.
+1. **Home:** clock, a large speed card, the Android Auto card (solid teal while a phone is connected), now playing, and three small cards: engine readouts
+   with the OBD-II adapter, otherwise today's distance, driving time and the next service. While Google Maps navigates, the
+   Android Auto card shows the next turn.
 2. **Gauges:** an analog speedometer and the RPM, coolant, throttle, load and battery gauges, the fault-code reader (each
    code with its meaning in plain words, and a clear button), and a strip with today's top speed, this month's top speed,
-   today's distance, **Service** reminders, the **HUD** windshield mode and the **Drives** calendar (with an estimated fuel
-   use and cost per day once the fuel log has two full-tank fill-ups, and an *Export* button for spreadsheet CSV files).
-3. **Fuel:** a fill-up log with consumption and cost statistics.
+   today's distance, and **Service** reminders. The dock opens the **HUD** windshield mode and the **Drives** calendar (with an estimated fuel
+   use and cost per day once the fuel log knows the mileage, and an *Export* button for spreadsheet CSV files).
+3. **Fuel:** a fill-up log with mileage (km/L, or mpg), cost and range left.
+
+**Controls** is a panel with the brightness and volume sliders, Wi-Fi, Bluetooth, Location, Android Auto auto-start, theme,
+screen off, the car adapter's state, and Settings.
 
 ### Warnings, service, backup and battery
 
@@ -26,8 +32,16 @@ The home screen has three pages you swipe between:
 - **Service:** jobs such as an oil change repeat every so many km and/or months. *Mark as done* records the odometer, which
   also corrects the odometer estimate (last reading typed in plus distance recorded since). A banner shows once a day
   when a job is due.
-- **HUD:** the speed, very large on black, flipped so it can be read reflected in the windshield. Tap to change the flip
-  (top to bottom, left to right, none); back or a long press leaves.
+- **Documents** (Settings → Documents): expiry dates for papers such as insurance, pollution certificate and licence. A banner
+  shows once when 30 days are left, then daily from the last week on.
+- **Range left:** tap *Range left* on the Fuel page to enter the tank size and how full it is now. The range is an estimate from
+  the average mileage and the distance recorded since; a full fill-up resets it. A reminder shows once per tank (default at 50 km).
+- **HUD:** a round speed dial, the time and date, today's distance and driving time, average mileage and (with the adapter)
+  rpm, bright on black and flipped so they can be read reflected in the windshield. A compass appears once the car moves. While
+  Google Maps navigates over Android Auto it shows the next turn, and the distance and time left when the phone sends them.
+  Tap to change the flip (top to bottom, left to right, none); back or a long press leaves. It can open by itself at night on a route (Settings → Windshield, off by default).
+- **Screen off by itself** (Settings): 1 minute after the last touch when Android Auto is not connected, 10 minutes when it
+  is. A playing song, navigation, a moving car and the HUD keep the screen on. Needs the *Screen off* permission.
 - **Backup** (Settings → Backup): one file with every CarDash and Android Auto setting, the fuel log, drives and service
   reminders, in the tablet's `CarDash` folder. *Restore from backup* reads it back and restarts the app.
 - **Battery saver** (Settings → Battery saver, default 10 minutes): after the car is switched off (charging stops) and the
@@ -54,9 +68,9 @@ Android asks for an uninstall first, which deletes the app's data (back it up fi
 
 ## Setup on the tablet
 
-1. **Home screen:** Settings (sliders icon) → *Set as home app* → choose CarDash, "Always".
+1. **Home screen:** Controls → Settings → *Set as home app* → choose CarDash, "Always".
 2. **Now playing:** Settings → *Allow now-playing access* → tick CarDash.
-   The two vertical sliders on the right edge of the home screen set the screen brightness (left) and the media volume
+   The two vertical sliders on the Controls panel set the screen brightness (left) and the media volume
    (right); drag up for more. Android will not set this tablet's backlight below 10, so the bottom 30% of the brightness
    slider is a software dimmer instead: a see-through black layer (up to 85%) over the whole screen while the backlight stays
    at its minimum. It is remembered across restarts and never turns the screen fully black.
@@ -69,23 +83,31 @@ Android asks for an uninstall first, which deletes the app's data (back it up fi
    coolant and battery readouts show `--` and speed comes from GPS.
 4. **Drives:** the app records each day's distance, top speed and time moving in the background (also while Android Auto is on
    screen). Speed comes from the OBD-II adapter when it is connected, otherwise from GPS, so turn on **Location** (GPS) in the
-   tablet's settings if you have no adapter. Tap **Drives** on the Gauges page for a month calendar: each driven day shows its
+   tablet's settings if you have no adapter. Tap **Drives** in the dock for a month calendar: each driven day shows its
    kilometres, and tapping a day shows distance, top speed, time moving and average speed, with totals for the month.
    Distances use the speed unit setting (km or miles). Turn recording off, or clear the history, in Settings -> Drives.
+   **Trips** lists separate trips; one ends after five minutes standing still or when charging stops, and a summary is shown.
+   **Chart** compares the last six months. **Find my car** shows the last parking spot as a QR code to scan with a phone
+   before leaving the car; it needs a GPS signal when parking. Only the latest spot is kept, on the tablet, and it is left
+   out of backups and exports.
 5. **Fuel:** swipe to the third page and tap *Add fill-up* each time you refuel (odometer, fuel added, total cost,
-   and whether you filled to full). Consumption is worked out full-to-full, so partial fills are counted correctly.
-   Long-press a fill-up to delete it. Units follow the speed unit setting (km, L, L/100 km, or mi, gal, mpg).
-6. **Start Android Auto from Bluetooth:** the car icon in the top bar (next to Wi-Fi and Bluetooth) chooses which phones start
+   and whether you filled to full). Mileage is worked out full-to-full; with only partial fill-ups an estimate is shown until
+   the tank has been filled to full twice. Long-press a fill-up to delete it. Units follow the speed unit setting (km, L, km/L, or mi, gal, mpg).
+6. **Start Android Auto from Bluetooth:** **Auto-start** on the Controls panel chooses which phones start
    Android Auto when they connect over Bluetooth: *Off*, *Chosen phones*, or *Any phone*. *Any phone* only matches devices
    Android classes as a phone, so a speaker or headset does not start it. The same choices are in Settings → Android Auto.
    Pair a new phone first; for *Chosen phones*, tick it in Settings.
-7. **Wi-Fi and Bluetooth:** the two icons beside the OBD status in the top bar show their state (teal when connected,
+7. **Wi-Fi and Bluetooth:** their buttons on the Controls panel show their state (teal when connected,
    dim when off). Tap one to pick a saved network or a paired device, or to turn it on or off.
-   The pin icon is **Location (GPS)**: teal when on, dim when off. Tap it to switch GPS on or off (drive recording and the
+   The pin button is **Location (GPS)**: teal when on, dim when off. Tap it to switch GPS on or off (drive recording and the
    speed readout use it). Android only lets an app do this with a permission that cannot be granted in Settings, so give it
    once over adb after installing: `adb shell pm grant com.sulthan.cardash android.permission.WRITE_SECURE_SETTINGS`.
    Without it the button opens the system Location screen instead. The grant survives app updates but not an uninstall or
    a factory reset.
+   **While a phone is connected** CarDash keeps the radio free for Android Auto, because Bluetooth and Wi-Fi share it: it does
+   not search for the OBD-II adapter (an adapter that is already connected stays connected), it pauses the cast receiver, and it makes Android
+   look for Wi-Fi networks every 5 minutes instead of every 10 seconds. That last part needs the same adb permission as the
+   Location button. Everything goes back to normal shortly after the phone leaves.
 8. **Switch button:** while a phone is connected, a quarter-circle tab sits in a corner of the screen above everything else.
    It shows a home icon on the Android Auto screen and a car icon elsewhere; tap it to fade between Android Auto and CarDash.
    Both stay running, so switching does not restart the session. Press and drag it to move it; it docks in the nearest corner.
@@ -96,6 +118,9 @@ Android asks for an uninstall first, which deletes the app's data (back it up fi
    setting to boot when a charger is connected.
    Screen: it stays on while charging (CarDash keeps it lit only when plugged in, and Android's *Stay awake while charging*
    is on), and on battery it sleeps after the system screen timeout (1 minute here, Settings -> Display -> Sleep).
+
+**If the tablet's power button is broken** (Lenovo TB3-710I): turn on **Settings → Gesture Features → Double Click Gesture**
+to wake the screen with a double tap. The tablet forgets this at a restart, so CarDash turns it on again while the switch is on.
 
 ## Android Auto
 
@@ -148,10 +173,11 @@ receiving roles switched off. Android Auto is the way to get them.
 - `headunit/` – Open Headunit, converted to an Android library (Kotlin and native code).
 - `contract/` – Open Headunit's shared intent contract library.
 
-Notable pieces in `app/`: `MainActivity` (home, pager, Android Auto tile), `PagerView` (swipe pages), `SpeedoView` and
+Notable pieces in `app/`: `MainActivity` (home, pages, Controls panel), `PagerView` (swipe pages), `DockView` (the dock), `ControlTile`, `SpeedoView` and
 `GaugeView` (gauges), `FuelLog` and `FuelPage` (fuel), `ConnectControls` (Wi-Fi, Bluetooth and auto-start buttons),
-`ThemeMode` (day and night), `SwitchOverlayService` and `SwitchButtonView` (the switch button), `TripService`, `DriveLog`, `DrivesActivity` and
-`CalendarGridView` (drive recording and the calendar), and `ObdManager` (ELM327 over Bluetooth).
+`ThemeMode` (day and night), `SwitchOverlayService` and `SwitchButtonView` (the switch button), `TripService`, `DriveLog`, `DrivesActivity` 
+`CalendarGridView` and `MonthChartView` (drive recording, calendar and chart), `TripLog` and `TripsUi` (trips and the parked car),
+`FuelRange` (range left), `DocLog` and `DocUi` (documents), and `ObdManager` (ELM327 over Bluetooth).
 
 Changes made to the upstream Open Headunit code:
 

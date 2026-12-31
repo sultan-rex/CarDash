@@ -48,7 +48,7 @@
             android:layout_marginStart="8dp"
             android:text="No phone"
             android:textColor="@color/text_dim"
-            android:textSize="16sp" />
+            android:textSize="18sp" />
 
         <ImageView
             android:id="@+id/obd_dot"
@@ -66,7 +66,7 @@
             android:maxLines="1"
             android:maxWidth="260dp"
             android:textColor="@color/text_dim"
-            android:textSize="16sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -118,7 +118,7 @@
                     android:id="@+id/stat_speed_label"
                     style="@style/StatLabel"
                     android:text="km/h"
-                    android:textSize="18sp" />
+                    android:textSize="21sp" />
             </LinearLayout>
 
             <TextView
@@ -133,7 +133,7 @@
                 android:paddingStart="20dp"
                 android:text="-- km/L average"
                 android:textColor="@color/accent"
-                android:textSize="18sp" />
+                android:textSize="22sp" />
         </FrameLayout>
 
         <LinearLayout
@@ -164,6 +164,12 @@
                     android:src="@drawable/ic_car"
                     android:tint="@color/accent" />
 
+                <com.sulthan.cardash.TurnView
+                    android:id="@+id/tile_aa_turn"
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -178,7 +184,9 @@
                         android:fontFamily="sans-serif-medium"
                         android:text="Android Auto"
                         android:textColor="@color/text"
-                        android:textSize="25sp" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textSize="28sp" />
 
                     <TextView
                         android:id="@+id/tile_aa_status"
@@ -186,7 +194,9 @@
                         android:layout_height="wrap_content"
                         android:text="No phone connected"
                         android:textColor="@color/text_dim"
-                        android:textSize="16sp" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textSize="19sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -237,7 +247,7 @@
                         android:maxLines="1"
                         android:text="Nothing playing"
                         android:textColor="@color/text"
-                        android:textSize="19sp" />
+                        android:textSize="21sp" />
 
                     <TextView
                         android:id="@+id/np_artist"
@@ -246,7 +256,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/text_dim"
-                        android:textSize="16sp" />
+                        android:textSize="18sp" />
                 </LinearLayout>
 
                 <ImageButton
@@ -278,30 +288,28 @@
                     android:src="@drawable/ic_next" />
             </LinearLayout>
 
-            <!-- Engine figures; tap for the gauges -->
+            <!-- Engine figures with the adapter, else today's drive and the next service -->
             <LinearLayout
                 android:id="@+id/stats"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginTop="@dimen/gap"
                 android:layout_weight="30"
-                android:clickable="true"
-                android:focusable="true"
                 android:orientation="horizontal">
 
-                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg">
-                    <TextView android:id="@+id/stat_rpm" style="@style/BigValue" />
-                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="rpm" />
+                <LinearLayout android:id="@+id/stat_1" style="@style/StatBox" android:background="@drawable/tile_bg" android:clickable="true" android:focusable="true">
+                    <TextView android:id="@+id/stat_rpm" style="@style/BigValue" android:textSize="28sp" />
+                    <TextView android:id="@+id/stat_1_label" style="@style/StatLabel" android:layout_marginTop="4dp" android:text="today" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg" android:layout_marginStart="@dimen/gap">
-                    <TextView android:id="@+id/stat_coolant" style="@style/BigValue" />
-                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="coolant" />
+                <LinearLayout android:id="@+id/stat_2" style="@style/StatBox" android:background="@drawable/tile_bg" android:clickable="true" android:focusable="true" android:layout_marginStart="@dimen/gap">
+                    <TextView android:id="@+id/stat_coolant" style="@style/BigValue" android:textSize="28sp" />
+                    <TextView android:id="@+id/stat_2_label" style="@style/StatLabel" android:layout_marginTop="4dp" android:text="driving" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/StatBox" android:background="@drawable/card_bg" android:layout_marginStart="@dimen/gap">
-                    <TextView android:id="@+id/stat_volt" style="@style/BigValue" />
-                    <TextView style="@style/StatLabel" android:layout_marginTop="4dp" android:text="volts" />
+                <LinearLayout android:id="@+id/stat_3" style="@style/StatBox" android:background="@drawable/tile_bg" android:clickable="true" android:focusable="true" android:layout_marginStart="@dimen/gap">
+                    <TextView android:id="@+id/stat_volt" style="@style/BigValue" android:textSize="28sp" />
+                    <TextView android:id="@+id/stat_3_label" style="@style/StatLabel" android:layout_marginTop="4dp" android:text="service" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

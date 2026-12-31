@@ -90,14 +90,14 @@ public class SpeedoView extends View {
         int majors = Math.round(max / step);
         tick.setColor(dimColor);
         tick.setStrokeWidth(Math.max(2f, size * 0.006f));
-        num.setTextSize(size * 0.045f);
+        num.setTextSize(size * 0.055f);
         tickLines = new float[(majors + 1) * 4];
         numAt = new float[(majors + 1) * 2];
         numText = new String[majors + 1];
         for (int i = 0; i <= majors; i++) {
             double a = rad(START + SWEEP * i / (float) majors);
             float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
-            float r1 = r - stroke * 0.9f, r2 = r1 - size * 0.025f, rn = r2 - size * 0.05f;
+            float r1 = r - stroke * 0.9f, r2 = r1 - size * 0.025f, rn = r2 - size * 0.055f;
             tickLines[i * 4] = cx + cos * r1;
             tickLines[i * 4 + 1] = cy + sin * r1;
             tickLines[i * 4 + 2] = cx + cos * r2;
@@ -107,7 +107,7 @@ public class SpeedoView extends View {
             numText[i] = String.valueOf(Math.round(i * step));
         }
         value.setTextSize(size * 0.28f);
-        label.setTextSize(size * 0.055f);
+        label.setTextSize(size * 0.065f);
     }
 
     @Override

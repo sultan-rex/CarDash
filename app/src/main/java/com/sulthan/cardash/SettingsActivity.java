@@ -59,9 +59,13 @@ public class SettingsActivity extends Activity {
             findPreference("clear_drives").setOnPreferenceClickListener(p -> {
                 new android.app.AlertDialog.Builder(getActivity(), ThemeMode.dialogTheme(getActivity()))
                         .setTitle("Clear drive history?")
-                        .setMessage("Every recorded day, distance and top speed will be deleted.")
+                        .setMessage("Every recorded day and trip, and the saved parking spot, will be deleted.")
                         .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Clear", (d, w) -> DriveLog.get(getActivity()).clear())
+                        .setPositiveButton("Clear", (d, w) -> {
+                            DriveLog.get(getActivity()).clear();
+                            TripsUi.log(getActivity()).clear();
+                            getPreferenceManager().getSharedPreferences().edit().remove(TripsUi.PREF_PARKED).apply();
+                        })
                         .show();
                 return true;
             });
@@ -124,6 +128,10 @@ public class SettingsActivity extends Activity {
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Restore", (d, w) -> restore(f))
                         .show();
+                return true;
+            });
+            findPreference("documents_open").setOnPreferenceClickListener(p -> {
+                DocUi.show(getActivity());
                 return true;
             });
             findPreference("touch_test").setOnPreferenceClickListener(p -> {
@@ -289,6 +297,11 @@ public class SettingsActivity extends Activity {
             speed.setDialogTitle("Speed alert (" + unit + ", blank for off)");
             speed.setSummary(sv == null || sv.trim().isEmpty() ? "Off. Set a speed to get a chime when you go faster"
                     : "Chime above " + sv.trim() + " " + unit);
+
+            EditTextPreference tank = (EditTextPreference) findPreference(FuelRange.PREF_TANK);
+            double litres = FuelRange.tank(getActivity());
+            tank.setSummary(Double.isNaN(litres) ? "Not set. Needed to estimate how far the fuel still goes"
+                    : String.format(java.util.Locale.US, "%.0f litres", litres));
 
             java.io.File bf = new java.io.File(Backup.folder(), Backup.BACKUP_FILE);
             findPreference("backup_export").setSummary("Save everything to " + bf.getPath());

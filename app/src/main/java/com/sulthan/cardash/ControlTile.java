@@ -38,14 +38,14 @@ public class ControlTile extends LinearLayout {
         icon.setImageResource(iconId);
         addView(icon, new LayoutParams(Math.round(36 * d), Math.round(36 * d)));
 
-        TextView name = text(ctx, 17, tints[ON]);
+        TextView name = text(ctx, 19, tints[ON]);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setText(title);
         LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         lp.topMargin = Math.round(14 * d);
         addView(name, lp);
 
-        status = text(ctx, 14, tints[OFF]);
+        status = text(ctx, 17, tints[OFF]);
         addView(status, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         set(ON, "");
     }

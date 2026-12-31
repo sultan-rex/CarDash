@@ -136,6 +136,13 @@ final class DriveLog {
         return km;
     }
 
+    /** Distance recorded on [dayKey] and every day after it. */
+    synchronized double kmFrom(String dayKey) {
+        double km = 0;
+        for (Day d : days.tailMap(dayKey, true).values()) km += d.km;
+        return km;
+    }
+
     /** Every recorded day, oldest first (copies). */
     synchronized java.util.List<Day> allDays() {
         java.util.List<Day> out = new java.util.ArrayList<>();

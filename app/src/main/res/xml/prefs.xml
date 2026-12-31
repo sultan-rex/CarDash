@@ -100,6 +100,36 @@
             android:title="Day or night theme" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="Windshield (HUD)">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="hud_auto_night"
+            android:summary="With a Google Maps route in Android Auto, between 7 pm and 6 am, once the car moves"
+            android:title="Open the HUD by itself at night" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Fuel">
+        <EditTextPreference
+            android:dialogTitle="Tank size (litres)"
+            android:inputType="numberDecimal"
+            android:key="tank_litres"
+            android:title="Tank size" />
+        <ListPreference
+            android:defaultValue="50"
+            android:entries="@array/fuel_low"
+            android:entryValues="@array/fuel_low_values"
+            android:key="fuel_low_km"
+            android:summary="%s"
+            android:title="Low fuel reminder" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Documents">
+        <Preference
+            android:key="documents_open"
+            android:summary="Insurance, pollution certificate, licence: a reminder before they expire"
+            android:title="Expiry dates" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Drives">
         <SwitchPreference
             android:defaultValue="true"
@@ -108,11 +138,11 @@
             android:title="Record drives" />
         <Preference
             android:key="export_csv"
-            android:summary="Save drives.csv and fuel.csv for a spreadsheet"
+            android:summary="Save drives, trips and fuel as CSV files for a spreadsheet"
             android:title="Export drives and fuel" />
         <Preference
             android:key="clear_drives"
-            android:summary="Delete every recorded day"
+            android:summary="Delete every recorded day and trip"
             android:title="Clear drive history" />
     </PreferenceCategory>
 

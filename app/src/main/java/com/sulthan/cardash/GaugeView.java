@@ -83,7 +83,7 @@ public class GaugeView extends View {
         float size = Math.min(w - 16, (h - 16) / 0.85f);
         float stroke = size * 0.065f;
         float r = size / 2 - stroke;
-        float contentH = stroke / 2 + r * 1.5f + size * 0.15f;
+        float contentH = stroke / 2 + r * 1.5f + size * 0.21f;
         float cx = w / 2, cy = (h - contentH) / 2 + stroke / 2 + r;
         oval.set(cx - r, cy - r, cx + r, cy + r);
 
@@ -106,9 +106,9 @@ public class GaugeView extends View {
 
         valueText.setTextSize(size * 0.24f);
         c.drawText(text, cx, cy + size * 0.07f, valueText);
-        labelText.setTextSize(size * 0.1f);
-        c.drawText(unit, cx, cy + size * 0.2f, labelText);
-        labelText.setTextSize(size * 0.115f);
-        c.drawText(title, cx, cy + r * 0.5f + size * 0.12f, labelText);
+        labelText.setTextSize(size * 0.13f);
+        c.drawText(unit, cx, cy + size * 0.205f, labelText);
+        labelText.setTextSize(size * 0.15f);
+        c.drawText(title, cx, cy + r * 0.5f + size * 0.185f, labelText);
     }
 }

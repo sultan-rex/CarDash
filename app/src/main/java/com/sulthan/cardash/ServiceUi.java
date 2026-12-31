@@ -46,11 +46,41 @@ final class ServiceUi {
         return anySet ? "All up to date" : "Not set up";
     }
 
+    /** The next job for Home: {figure, label}, and a third entry when it is due or close. */
+    static String[] next(Context ctx, Prefs prefs) {
+        double odo = Odometer.estimateKm(ctx);
+        long now = System.currentTimeMillis();
+        String[] best = null;
+        double least = Double.MAX_VALUE;
+        for (ServiceLog.Item it : log(ctx).items()) {
+            ServiceLog.Status s = ServiceLog.status(it, odo, now);
+            if (s.unset) continue;
+            if (s.due) return new String[]{"Due", "service", "due"};
+            // The job with the smallest part of its interval left comes first, whether that is distance or time.
+            double byKm = Double.isNaN(s.kmLeft) ? Double.MAX_VALUE : s.kmLeft / it.everyKm;
+            double byDays = s.daysLeft == Long.MAX_VALUE ? Double.MAX_VALUE : s.daysLeft / (it.everyMonths * 30.4);
+            double left = Math.min(byKm, byDays);
+            if (left >= least) continue;
+            least = left;
+            String figure = byKm <= byDays
+                    ? String.format(Locale.US, "%,d %s", Math.round(prefs.dist(s.kmLeft)), prefs.distUnit())
+                    : s.daysLeft >= 60 ? s.daysLeft / 30 + " months" : s.daysLeft + (s.daysLeft == 1 ? " day" : " days");
+            best = s.soon ? new String[]{figure, "to service", "soon"} : new String[]{figure, "to service"};
+        }
+        DocLog.Doc doc = DocUi.soonest(ctx);
+        if (doc != null) {
+            int days = DocLog.daysLeft(doc.expiry, now);
+            String name = doc.name.replaceAll(" *\\(.*", "").toLowerCase(Locale.ROOT);
+            return new String[]{days < 0 ? "Expired" : days == 0 ? "Today" : days + (days == 1 ? " day" : " days"), name, "soon"};
+        }
+        return best != null ? best : new String[]{"Not set", "service"};
+    }
+
     /** Once a day, when CarDash comes up, a banner for any job that is due. */
-    static void remindIfDue(Context ctx) {
+    static boolean remindIfDue(Context ctx) {
         SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(ctx);
         String today = DriveLog.key(System.currentTimeMillis());
-        if (today.equals(sp.getString(PREF_REMINDED, ""))) return;
+        if (today.equals(sp.getString(PREF_REMINDED, ""))) return false;
         double odo = Odometer.estimateKm(ctx);
         StringBuilder due = new StringBuilder();
         for (ServiceLog.Item it : log(ctx).items()) {
@@ -59,10 +89,11 @@ final class ServiceUi {
                 due.append(it.name);
             }
         }
-        if (due.length() == 0) return;
+        if (due.length() == 0) return false;
         sp.edit().putString(PREF_REMINDED, today).apply();
         AlertOverlay.get(ctx).show("SERVICE", "Service due", due + ". Open Gauges, then Service, to mark it done.",
                 AlertOverlay.AMBER, false, 12_000);
+        return true;
     }
 
     // ------------------------------------------------------------------ dialogs
@@ -86,6 +117,7 @@ final class ServiceUi {
                 .setItems(rows, (d, which) -> itemMenu(act, log, items.get(which)))
                 .setPositiveButton("Close", null)
                 .setNeutralButton("Add job", (d, w) -> edit(act, log, null))
+                .setNegativeButton("Documents", (d, w) -> DocUi.show(act))
                 .show();
     }
 

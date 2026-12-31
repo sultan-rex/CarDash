@@ -28,7 +28,7 @@ final class FuelPage {
     private final Activity act;
     private final Prefs prefs;
     private final FuelLog log;
-    private final TextView avg, avgUnit, last, best, costPerKm, month, total, range, empty;
+    private final TextView hint, avg, avgUnit, last, best, costPerKm, month, total, range, empty;
     private final ListView list;
     private final HorizonView arc;
     /** Called after a fill-up is added or deleted, so the home mileage can update. */
@@ -39,6 +39,7 @@ final class FuelPage {
         this.prefs = prefs;
         this.log = log;
         this.onChange = onChange;
+        hint = act.findViewById(R.id.fuel_hint);
         avg = act.findViewById(R.id.fuel_avg);
         avgUnit = act.findViewById(R.id.fuel_avg_unit);
         last = act.findViewById(R.id.fuel_last);
@@ -50,8 +51,10 @@ final class FuelPage {
         empty = act.findViewById(R.id.fuel_empty);
         list = act.findViewById(R.id.fuel_list);
         arc = act.findViewById(R.id.fuel_arc);
+        arc.setPlain();
         arc.setSweep(240); // a round gauge suits the narrow column better than the wide horizon
         list.setEmptyView(empty);
+        act.findViewById(R.id.fuel_range_box).setOnClickListener(v -> showLevelDialog());
         act.findViewById(R.id.btn_fuel_add).setOnClickListener(v -> showAddDialog(null));
         list.setOnItemClickListener((p, v, pos, id) -> rowMenu((FuelLog.Entry) p.getItemAtPosition(pos)));
         list.setOnItemLongClickListener((p, v, pos, id) -> {
@@ -70,13 +73,19 @@ final class FuelPage {
     private double toKm(double d) { return imperial() ? d / MI_PER_KM : d; }
     private double toLitres(double v) { return imperial() ? v / GAL_PER_L : v; }
 
-    /** Litres per 100 km, or miles per US gallon when the speed unit is mph. */
-    private String consumption(double l100) {
-        if (Double.isNaN(l100) || l100 <= 0) return "--";
-        return String.format(Locale.getDefault(), "%.1f", imperial() ? 235.215 / l100 : l100);
+    /** Kilometres per litre, or miles per US gallon when the speed unit is mph. NaN when unknown. */
+    private static double perLitre(double l100, boolean imperial) {
+        return Double.isNaN(l100) || l100 <= 0 ? Double.NaN : (imperial ? 235.215 : 100.0) / l100;
     }
 
-    private String consumptionUnit() { return imperial() ? "mpg" : "L/100 km"; }
+    private String consumption(double l100) {
+        double v = perLitre(l100, imperial());
+        return Double.isNaN(v) ? "--" : String.format(Locale.getDefault(), "%.1f", v);
+    }
+
+    private static String unit(boolean imperial) { return imperial ? "mpg" : "km/L"; }
+
+    private String consumptionUnit() { return unit(imperial()); }
 
     /** Money in Indian rupees, whatever region the tablet is set to (a factory reset left it on US dollars). */
     static String money(double v) {
@@ -91,32 +100,36 @@ final class FuelPage {
 
     void refresh() {
         FuelLog.Stats s = log.stats();
-        avg.setText(consumption(s.avgL100));
-        // The arc shows litres per 100 km (more fuel = further round, toward amber and red). In mpg,
-        // where bigger is better, it stays empty rather than read backwards.
-        arc.setRange(20, 5);
-        arc.setValue(imperial() ? Double.NaN : s.avgL100);
-        avgUnit.setText(consumptionUnit() + " average");
+        double v = perLitre(s.avgL100, imperial());
+        avg.setText(s.estimated ? String.format(Locale.getDefault(), "%.0f", v) : consumption(s.avgL100));
+        // Further round is better here, so the arc is one colour. Doubled for a very thrifty engine.
+        float full = imperial() ? 60 : 30;
+        if (v > full * 0.95) full *= 2;
+        arc.setRange(full, full / 6);
+        arc.setValue(v);
+        avgUnit.setText(consumptionUnit() + (s.estimated ? ", estimate" : " average"));
+        hint.setText(s.estimated ? "Fill to full twice for exact mileage" : "Tap one to copy or delete");
         last.setText(consumption(s.lastL100));
         best.setText(consumption(s.bestL100));
         costPerKm.setText(Double.isNaN(s.costPerKm) ? "--"
                 : money(imperial() ? s.costPerKm / MI_PER_KM : s.costPerKm) + " / " + distUnit());
         month.setText(s.fillUps == 0 ? "--" : money(s.monthCost));
         total.setText(s.fillUps == 0 ? "--" : money(s.totalCost));
-        range.setText(Double.isNaN(s.avgKmPerFill) ? "--"
-                : String.format(Locale.getDefault(), "%.0f %s", dist(s.avgKmPerFill), distUnit()));
+        double left = FuelRange.km(act, s.avgL100);
+        range.setText(Double.isNaN(left) ? "Set" : String.format(Locale.getDefault(), "%.0f %s", dist(left), distUnit()));
         list.setAdapter(new Rows(log.entries()));
     }
 
     /**
-     * Average fuel mileage for the home screen: km per litre (miles per gallon in imperial), from the
-     * full-tank fill-ups. "--" until there are two full fills to measure between.
+     * Average fuel mileage for the home screen, in km per litre (miles per gallon in imperial): exact between
+     * full-tank fill-ups, else "About ..." from all of them, or "--" while there are too few.
      */
     static String mileage(FuelLog log, boolean imperial) {
-        double l100 = log.stats().avgL100;
-        if (Double.isNaN(l100) || l100 <= 0) return imperial ? "-- mpg average" : "-- km/L average";
-        return imperial ? String.format(Locale.getDefault(), "%.1f mpg average", 235.215 / l100)
-                : String.format(Locale.getDefault(), "%.1f km/L average", 100.0 / l100);
+        FuelLog.Stats s = log.stats();
+        double v = perLitre(s.avgL100, imperial);
+        if (Double.isNaN(v)) return "-- " + unit(imperial) + " average";
+        return s.estimated ? String.format(Locale.getDefault(), "About %.0f %s", v, unit(imperial))
+                : String.format(Locale.getDefault(), "%.1f %s average", v, unit(imperial));
     }
 
     private final class Rows extends ArrayAdapter<FuelLog.Entry> {
@@ -138,8 +151,9 @@ final class FuelPage {
             ((TextView) v.findViewById(R.id.row_fuel)).setText(String.format(Locale.getDefault(),
                     "%.1f %s", vol(e.litres), volUnit()));
             ((TextView) v.findViewById(R.id.row_cost)).setText(money(e.cost));
-            ((TextView) v.findViewById(R.id.row_eff)).setText(
-                    Double.isNaN(e.l100) ? "" : consumption(e.l100) + " " + consumptionUnit());
+            TextView eff = v.findViewById(R.id.row_eff);
+            eff.setVisibility(Double.isNaN(e.l100) ? View.GONE : View.VISIBLE); // leaves the room to the rest
+            eff.setText(consumption(e.l100) + " " + consumptionUnit());
             return v;
         }
     }
@@ -227,11 +241,54 @@ final class FuelPage {
             e.litres = toLitres(f);
             e.cost = c;
             e.full = full.isChecked();
+            double l100 = log.stats().avgL100;
             log.add(e);
+            FuelRange.filled(act, e, l100);
             refresh();
             onChange.run();
             d.dismiss();
         });
+    }
+
+    /** Asks for the tank size (once) and how full the tank is now, the starting point for the range. */
+    private void showLevelDialog() {
+        double tank = FuelRange.tank(act);
+        if (Double.isNaN(tank)) { showTankDialog(); return; }
+        if (Double.isNaN(log.stats().avgL100)) {
+            Toast.makeText(act, "Add a few fill-ups first, so the mileage is known", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final double[] part = {1, 0.75, 0.5, 0.25, 0.1};
+        new AlertDialog.Builder(act, ThemeMode.dialogTheme(act))
+                .setTitle("How full is the tank now?")
+                .setItems(new CharSequence[]{"Full", "Three quarters", "Half", "One quarter", "On reserve (about a tenth)"}, (d, which) -> {
+                    FuelRange.setLevel(act, tank * part[which]);
+                    refresh();
+                    onChange.run();
+                })
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Tank size", (d, w) -> showTankDialog())
+                .show();
+    }
+
+    private void showTankDialog() {
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (24 * act.getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        double now = FuelRange.tank(act);
+        EditText size = field(box, "Tank size (" + volUnit() + "), from the car's manual", Double.isNaN(now) ? null : trim(vol(now)));
+        new AlertDialog.Builder(act, ThemeMode.dialogTheme(act))
+                .setTitle("Fuel tank")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Next", (d, w) -> {
+                    double v = num(size);
+                    if (Double.isNaN(v) || v <= 0) return;
+                    FuelRange.setTank(act, toLitres(v));
+                    showLevelDialog();
+                })
+                .show();
     }
 
     private void confirmDelete(FuelLog.Entry e) {

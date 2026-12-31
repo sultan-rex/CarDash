@@ -35,7 +35,7 @@ public class HorizonView extends View {
     private final RectF oval = new RectF();
     private final int accent, amber, red;
     private float cx, cy, r, stroke;
-    private boolean ticks = true;
+    private boolean ticks = true, plain;
     /** Tick lines and number positions, worked out once per size or range change. */
     private float[] tickLines = new float[0], numAt = new float[0];
     private String[] numText = new String[0];
@@ -74,6 +74,9 @@ public class HorizonView extends View {
         invalidate();
     }
 
+    /** One colour all the way, for a value where more is better. */
+    void setPlain() { plain = true; }
+
     private void placeTicks() {
         if (getWidth() == 0) return;
         float d = getResources().getDisplayMetrics().density;
@@ -84,7 +87,7 @@ public class HorizonView extends View {
         for (int i = 0; i < n; i++) {
             double a = Math.toRadians(START + SWEEP * i * step / max);
             float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
-            float r1 = r - stroke / 2f - 6 * d, r2 = r1 - 8 * d, rl = r2 - 12 * d;
+            float r1 = r - stroke / 2f - 6 * d, r2 = r1 - 8 * d, rl = r2 - 14 * d;
             tickLines[i * 4] = cx + r1 * cos;
             tickLines[i * 4 + 1] = cy + r1 * sin;
             tickLines[i * 4 + 2] = cx + r2 * cos;
@@ -131,14 +134,14 @@ public class HorizonView extends View {
         track.setStrokeWidth(stroke);
         fill.setStrokeWidth(stroke);
         tick.setStrokeWidth(2 * d);
-        num.setTextSize(13 * d);
+        num.setTextSize(16 * d);
 
         // Colour along the arc: teal for the first half, amber by ~80 %, red at the end.
         // Built from 0 and rotated to the arc's start (a little early, so the round start cap is teal),
         // which also works for wide arcs that cross 3 o'clock.
         float lead = 12f, k = SWEEP / 360f, o = lead / 360f;
         SweepGradient g = new SweepGradient(cx, cy,
-                new int[]{accent, accent, amber, red, red},
+                plain ? new int[]{accent, accent, accent, accent, accent} : new int[]{accent, accent, amber, red, red},
                 new float[]{0f, o + k * 0.55f, o + k * 0.8f, o + k, 1f});
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setRotate(START - lead, cx, cy);
@@ -172,7 +175,7 @@ public class HorizonView extends View {
         double a = Math.toRadians(START + sweep);
         float tx = cx + r * (float) Math.cos(a), ty = cy + r * (float) Math.sin(a);
         float frac = shown / max;
-        int col = frac < 0.55f ? accent : frac < 0.8f ? amber : red;
+        int col = plain || frac < 0.55f ? accent : frac < 0.8f ? amber : red;
         tipGlow.setColor((col & 0x00FFFFFF) | 0x55000000);
         c.drawCircle(tx, ty, stroke * 0.95f, tipGlow);
         c.drawCircle(tx, ty, stroke * 0.38f, tip);

@@ -197,7 +197,7 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
     }
 
     private void renderTurn(NextTurn t) {
-        boolean show = t != null && (t.kind != NextTurn.Kind.UNKNOWN || t.meters >= 0 || !t.road.isEmpty());
+        boolean show = TurnView.known(t);
         if (show != (turnBox.getVisibility() == View.VISIBLE)) {
             turnBox.setVisibility(show ? View.VISIBLE : View.GONE);
             speed.setTextSize(TypedValue.COMPLEX_UNIT_PX, show ? speedBesidePx : speedAlonePx);
@@ -205,18 +205,8 @@ public class HudActivity extends Activity implements ObdManager.Listener, Locati
         road.setVisibility(show && !t.road.isEmpty() ? View.VISIBLE : View.GONE);
         if (!show) return;
         arrow.set(t);
-        distance.setText(distanceText(t.meters));
+        distance.setText(TurnView.distance(t.meters, prefs.mph()));
         road.setText(t.road);
-    }
-
-    /** Rounded like a road sign: tens of metres (or feet) nearby, one decimal further away. */
-    private String distanceText(int m) {
-        if (m < 5) return ""; // unknown, or there already ("0 m" when a route starts)
-        if (prefs.mph()) {
-            double miles = m / 1609.344;
-            return miles < 0.1 ? Math.round(m * 3.28084 / 10) * 10 + " ft" : String.format(Locale.US, "%.1f mi", miles);
-        }
-        return m < 995 ? Math.round(m / 10.0) * 10 + " m" : String.format(Locale.US, "%.1f km", m / 1000.0);
     }
 
     @Override public void onObdData(ObdData data) { obd = data; }

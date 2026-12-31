@@ -101,6 +101,7 @@ final class IdleScreen {
                 wasConnected = connected;
                 activeAt = now;
             }
+            openHudAtNight(connected);
             int minutes = minutes(app, connected ? PREF_CONNECTED : PREF_ALONE, connected ? "10" : "1");
             // Without the touch watcher a person using the tablet would look like nobody.
             if (minutes <= 0 || touchWatch == null || watched > 0 || TripService.movingNow()
@@ -111,6 +112,20 @@ final class IdleScreen {
             if (now - activeAt >= minutes * 60_000L) turnOff(connected);
         }
     };
+
+    static final String PREF_NIGHT_HUD = "hud_auto_night";
+    /** Opened (or not wanted) for the route that is running, so leaving the HUD is respected. */
+    private static boolean hudDone;
+
+    /** Once per route, when the car sets off after dark; before that the driver is still using the map. */
+    private static void openHudAtNight(boolean connected) {
+        if (!connected || !HostBridge.isNavigating()) { hudDone = false; return; }
+        if (hudDone || !TripService.movingNow()) return;
+        hudDone = true;
+        if (!PreferenceManager.getDefaultSharedPreferences(app).getBoolean(PREF_NIGHT_HUD, false) || HudActivity.isShowing()
+                || !ThemeMode.isNight(ThemeMode.AUTO, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))) return;
+        app.startActivity(new Intent(app, HudActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
 
     private static void turnOff(boolean connected) {
         activeAt = SystemClock.elapsedRealtime(); // a refused lock is tried again only after a full wait

@@ -43,12 +43,47 @@ public class TripService extends Service implements LocationListener {
             double dt = lastTick == 0 ? 0 : (now - lastTick) / 1000.0;
             lastTick = now;
             double speed = currentSpeed(now);
-            if (sp.getBoolean(PREF_ENABLED, true)) log.add(System.currentTimeMillis(), speed, dt);
+            if (sp.getBoolean(PREF_ENABLED, true)) {
+                log.add(System.currentTimeMillis(), speed, dt);
+                ended(trips.add(System.currentTimeMillis(), speed, dt));
+                if (movingNow() && now - fuelCheckAt > 60_000) {
+                    fuelCheckAt = now;
+                    FuelRange.warnIfLow(TripService.this);
+                }
+            }
             alerts.tick(speed);
             noteSpeed(speed);
             ui.postDelayed(this, TICK_MS);
         }
     };
+
+    private TripLog trips;
+    private long fuelCheckAt;
+    private static TripService live;
+    /** The latest accurate position, and when it came (elapsed time). */
+    private static Location fix;
+    private static long fixAt;
+    private static final long FIX_FRESH_MS = 2 * 60_000L;
+
+    /** Where the tablet is, if it has known that within the last two minutes. */
+    static Location lastFix() {
+        return fix != null && SystemClock.elapsedRealtime() - fixAt < FIX_FRESH_MS ? fix : null;
+    }
+
+    /** The charger went off: the car was parked, unless it is still moving (a loose plug). */
+    static void carOff() {
+        boolean moving = movedAt != 0 && SystemClock.elapsedRealtime() - movedAt < 3_000;
+        if (live != null && !moving) live.ended(live.trips.finish());
+    }
+
+    private void ended(TripLog.Trip t) {
+        if (t == null) return;
+        // The position has to be from after the car stopped, or a moment before it, to be the parking spot.
+        Location l = fix;
+        long stopped = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - t.end);
+        if (l != null && fixAt > stopped - 15_000) TripsUi.park(this, l);
+        TripsUi.ended(this, t);
+    }
 
     /**
      * Starts or stops the service to match the settings. It runs while drives are recorded or any
@@ -88,6 +123,8 @@ public class TripService extends Service implements LocationListener {
         super.onCreate();
         log = DriveLog.get(this);
         alerts = new Alerts(this);
+        trips = TripsUi.log(this);
+        live = this;
         sp = PreferenceManager.getDefaultSharedPreferences(this);
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
     }
@@ -115,6 +152,8 @@ public class TripService extends Service implements LocationListener {
         ui.removeCallbacks(tick);
         try { lm.removeUpdates(this); } catch (RuntimeException ignored) { }
         log.flush();
+        trips.flush();
+        live = null;
         super.onDestroy();
     }
 
@@ -134,6 +173,10 @@ public class TripService extends Service implements LocationListener {
         // Accurate enough, and no impossible jump from the reading before (indoor GPS spikes).
         gpsKmh = gpsFilter.accept(good ? l.getSpeed() * 3.6 : Double.NaN, now);
         gpsAt = now;
+        if (l.hasAccuracy() && l.getAccuracy() <= GPS_MAX_ACCURACY_M) {
+            fix = l;
+            fixAt = now;
+        }
     }
 
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }

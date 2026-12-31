@@ -21,6 +21,7 @@ public class PowerReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         DoubleTapWake.apply(ctx);
         if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
+            TripService.carOff();
             BatterySaver.arm(ctx);
             return;
         }

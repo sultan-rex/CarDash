@@ -4,12 +4,15 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.util.AttributeSet;
 import android.view.View;
 
 import com.andrerinas.openheadunit.host.NextTurn;
 
-/** Draws the next turn as one thick arrow, simple enough to read in the windshield. */
-final class TurnView extends View {
+import java.util.Locale;
+
+/** Draws the next turn as one thick arrow, simple enough to read in the windshield or at a glance. */
+public final class TurnView extends View {
     private static final int COLOR = 0xFF5CFFE6;
 
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -19,14 +22,38 @@ final class TurnView extends View {
     private boolean left;
     private int exit;
 
-    TurnView(Context ctx) {
-        super(ctx);
+    TurnView(Context ctx) { this(ctx, null); }
+
+    public TurnView(Context ctx, AttributeSet attrs) {
+        super(ctx, attrs);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeJoin(Paint.Join.ROUND);
         line.setColor(COLOR);
         fill.setColor(COLOR);
         fill.setTextAlign(Paint.Align.CENTER);
         fill.setFakeBoldText(true);
+    }
+
+    void setColor(int color) {
+        if (line.getColor() == color) return;
+        line.setColor(color);
+        fill.setColor(color);
+        invalidate();
+    }
+
+    /** Whether the phone has said anything about the next turn worth showing. */
+    static boolean known(NextTurn t) {
+        return t != null && (t.kind != NextTurn.Kind.UNKNOWN || t.meters >= 0 || !t.road.isEmpty());
+    }
+
+    /** Rounded like a road sign: tens of metres (or feet) nearby, one decimal further away. */
+    static String distance(int m, boolean mph) {
+        if (m < 5) return ""; // unknown, or there already ("0 m" when a route starts)
+        if (mph) {
+            double miles = m / 1609.344;
+            return miles < 0.1 ? Math.round(m * 3.28084 / 10) * 10 + " ft" : String.format(Locale.US, "%.1f mi", miles);
+        }
+        return m < 995 ? Math.round(m / 10.0) * 10 + " m" : String.format(Locale.US, "%.1f km", m / 1000.0);
     }
 
     void set(NextTurn t) {

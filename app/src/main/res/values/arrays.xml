@@ -58,6 +58,20 @@
         <item>20</item>
         <item>30</item>
     </string-array>
+    <string-array name="fuel_low">
+        <item>Off</item>
+        <item>At 30 km left</item>
+        <item>At 50 km left</item>
+        <item>At 80 km left</item>
+        <item>At 100 km left</item>
+    </string-array>
+    <string-array name="fuel_low_values" translatable="false">
+        <item>0</item>
+        <item>30</item>
+        <item>50</item>
+        <item>80</item>
+        <item>100</item>
+    </string-array>
     <string-array name="saver_minutes">
         <item>Off</item>
         <item>Turn off Wi-Fi, Bluetooth and GPS after 2 minutes asleep</item>

@@ -13,7 +13,7 @@
     <style name="SettingsTheme" parent="android:Theme.Material.Light">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorPrimary">@color/card</item>
-        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorPrimaryDark">#3A3A3C</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:alertDialogTheme">@style/CdDialog</item>
     </style>
